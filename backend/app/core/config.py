@@ -17,7 +17,7 @@ class Settings(BaseSettings):
     # Application settings
     APP_NAME: str = "fraud-backend"
     API_PREFIX: str = "/api"
-    API_KEY: str = "dev-key-change-me"
+    API_KEY: str = os.getenv("API_KEY","1863402205ef0cba93cef8ea2c472d1ee5ac316248488cc40d7977f5adff6d9d")
     DEFAULT_TIMEZONE: str = "Africa/Addis_Ababa"
     PROVIDER_DEFAULT_TIMEOUT_MS: int = 1500
     PROVIDER_DEFAULT_RETRY_COUNT: int = 1

@@ -1,0 +1,89 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Definition of the design system. All colors, gradients, fonts, etc should be defined here. 
+All colors MUST be HSL.
+*/
+
+@layer base {
+  :root {
+    --background: 0 0% 98%;
+    --foreground: 192 95% 15%;
+
+    --card: 0 0% 100%;
+    --card-foreground: 192 95% 15%;
+
+    --popover: 0 0% 100%;
+    --popover-foreground: 192 95% 15%;
+
+    --primary: 192 95% 20%;
+    --primary-foreground: 0 0% 100%;
+    
+    --primary-glow: 192 80% 35%;
+
+    --secondary: 192 20% 92%;
+    --secondary-foreground: 192 95% 20%;
+
+    --muted: 192 15% 94%;
+    --muted-foreground: 192 15% 45%;
+
+    --accent: 28 100% 55%;
+    --accent-foreground: 0 0% 100%;
+
+    --destructive: 0 84% 60%;
+    --destructive-foreground: 0 0% 100%;
+    
+    --warning: 28 100% 55%;
+    --warning-foreground: 0 0% 100%;
+    
+    --success: 142 76% 36%;
+    --success-foreground: 0 0% 100%;
+
+    --border: 192 20% 88%;
+    --input: 192 20% 92%;
+    --ring: 192 95% 20%;
+
+    --radius: 0.75rem;
+    
+    --gradient-primary: linear-gradient(135deg, hsl(192 95% 20%), hsl(192 80% 35%));
+    --gradient-danger: linear-gradient(135deg, hsl(0 84% 60%), hsl(15 90% 55%));
+    --gradient-success: linear-gradient(135deg, hsl(142 76% 36%), hsl(160 84% 39%));
+    
+    --shadow-glow: 0 0 40px hsl(192 95% 20% / 0.2);
+    --shadow-card: 0 4px 24px hsl(192 20% 60% / 0.1);
+    
+    --transition-smooth: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+
+    --sidebar-background: 0 0% 100%;
+
+    --sidebar-foreground: 192 95% 20%;
+
+    --sidebar-primary: 192 95% 20%;
+
+    --sidebar-primary-foreground: 0 0% 100%;
+
+    --sidebar-accent: 192 15% 96%;
+
+    --sidebar-accent-foreground: 192 95% 20%;
+
+    --sidebar-border: 192 20% 88%;
+
+    --sidebar-ring: 192 95% 20%;
+  }
+
+  .dark {
+    --background: 240 10% 5%;
+    --foreground: 210 40% 98%;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+
+  body {
+    @apply bg-background text-foreground;
+  }
+}

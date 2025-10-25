@@ -1,0 +1,136 @@
+"""User management API endpoints"""
+from typing import List, Optional
+from uuid import UUID
+from fastapi import APIRouter, Depends, HTTPException, status, Query
+from sqlalchemy.orm import Session
+
+from app.db.session import get_db
+from app.core.security import verify_api_key
+from app.schemas.user import UserCreate, UserResponse, UserUpdate, UserLogin, LoginResponse
+from app.services.users import create_user, authenticate_user, list_users, get_user, update_user
+
+router = APIRouter(prefix="/users", tags=["users"])
+
+
+@router.post("/register", response_model=UserResponse, status_code=status.HTTP_201_CREATED)
+async def register_user_endpoint(
+    request: UserCreate,
+    db: Session = Depends(get_db),
+    _: str = Depends(verify_api_key)
+):
+    """Register new user"""
+    try:
+        user = await create_user(db, request)
+        return UserResponse(
+            user_id=user.user_id,
+            username=user.username,
+            email=user.email,
+            full_name=user.full_name,
+            role=user.role,
+            team=user.team,
+            is_active=user.is_active,
+            last_login_at=user.last_login_at,
+            created_at=user.created_at
+        )
+    except ValueError as e:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
+
+
+@router.post("/login", response_model=LoginResponse)
+async def login_user_endpoint(
+    request: UserLogin,
+    db: Session = Depends(get_db)
+):
+    """User login"""
+    user = await authenticate_user(db, request.username, request.password)
+    if not user:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid credentials or account locked"
+        )
+    
+    return LoginResponse(
+        user_id=user.user_id,
+        username=user.username,
+        full_name=user.full_name,
+        role=user.role,
+        api_key=user.api_key
+    )
+
+
+@router.get("", response_model=List[UserResponse])
+async def list_users_endpoint(
+    role: Optional[str] = None,
+    team: Optional[str] = None,
+    is_active: bool = True,
+    limit: int = 100,
+    offset: int = 0,
+    db: Session = Depends(get_db),
+    _: str = Depends(verify_api_key)
+):
+    """List users"""
+    try:
+        users = await list_users(db, role, team, is_active, limit, offset)
+        return [UserResponse(
+            user_id=u.user_id,
+            username=u.username,
+            email=u.email,
+            full_name=u.full_name,
+            role=u.role,
+            team=u.team,
+            is_active=u.is_active,
+            last_login_at=u.last_login_at,
+            created_at=u.created_at
+        ) for u in users]
+    except Exception as e:
+        raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=str(e))
+
+
+@router.get("/{user_id}", response_model=UserResponse)
+async def get_user_endpoint(
+    user_id: UUID,
+    db: Session = Depends(get_db),
+    _: str = Depends(verify_api_key)
+):
+    """Get user by ID"""
+    user = await get_user(db, user_id)
+    if not user:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=f"User not found: {user_id}")
+    
+    return UserResponse(
+        user_id=user.user_id,
+        username=user.username,
+        email=user.email,
+        full_name=user.full_name,
+        role=user.role,
+        team=user.team,
+        is_active=user.is_active,
+        last_login_at=user.last_login_at,
+        created_at=user.created_at
+    )
+
+
+@router.put("/{user_id}", response_model=UserResponse)
+async def update_user_endpoint(
+    user_id: UUID,
+    request: UserUpdate,
+    db: Session = Depends(get_db),
+    _: str = Depends(verify_api_key)
+):
+    """Update user"""
+    try:
+        user = await update_user(db, user_id, request)
+        return UserResponse(
+            user_id=user.user_id,
+            username=user.username,
+            email=user.email,
+            full_name=user.full_name,
+            role=user.role,
+            team=user.team,
+            is_active=user.is_active,
+            last_login_at=user.last_login_at,
+            created_at=user.created_at
+        )
+    except ValueError as e:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(e))
+

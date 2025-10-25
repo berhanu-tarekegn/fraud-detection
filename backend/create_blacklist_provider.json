@@ -1,0 +1,28 @@
+{
+  "name": "BlacklistCheckProvider",
+  "kind": "blacklist_check",
+  "base_url": "postgresql://reporter:Robek5rerep8wri9r9ce@104.248.21.114:5432/report_etl",
+  "auth_type": "database",
+  "credentials": {
+    "query_template": "SELECT blc.id as blacklist_record_id, blc.blacklist_id, TRIM(blc.customer_number) as customer_number, TRIM(blc.phone) as phone, TRIM(blc.tin) as tin, blc.full_name, blc.reason, blc.action_taken, blc.officer_id, blc.created_at, blc.updated_at, CASE WHEN TRIM(blc.customer_number) = TRIM(COALESCE(:customer_number, '')) AND TRIM(COALESCE(:customer_number, '')) != '' THEN 'customer_number' WHEN TRIM(blc.phone) = TRIM(COALESCE(:phone, '')) AND TRIM(COALESCE(:phone, '')) != '' THEN 'phone' WHEN TRIM(blc.tin) = TRIM(COALESCE(:tin, '')) AND TRIM(COALESCE(:tin, '')) != '' THEN 'tin' ELSE NULL END as match_type FROM \"BlackListedCustomer\" blc WHERE (TRIM(blc.customer_number) = TRIM(COALESCE(:customer_number, '')) AND TRIM(COALESCE(:customer_number, '')) != '') OR (TRIM(blc.phone) = TRIM(COALESCE(:phone, '')) AND TRIM(COALESCE(:phone, '')) != '') OR (TRIM(blc.tin) = TRIM(COALESCE(:tin, '')) AND TRIM(COALESCE(:tin, '')) != '') LIMIT 1",
+    "feature_mapping": {
+      "is_blacklisted": "blacklist_record_id",
+      "blacklist_id": "blacklist_id",
+      "blacklist_reason": "reason",
+      "blacklist_action": "action_taken",
+      "match_field": "match_type",
+      "blacklisted_name": "full_name",
+      "blacklisted_customer_number": "customer_number",
+      "blacklisted_phone": "phone",
+      "blacklisted_tin": "tin",
+      "blacklist_officer": "officer_id",
+      "blacklist_date": "created_at",
+      "blacklist_updated": "updated_at"
+    }
+  },
+  "timeout_ms": 5000,
+  "retry_count": 2,
+  "rate_limit_rps": 20,
+  "enabled": true
+}
+

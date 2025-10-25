@@ -1,0 +1,55 @@
+services:
+  # ⚙️ Backend API (FastAPI)
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: fraudguard-backend
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: ${DATABASE_URL}
+      API_KEY: ${API_KEY}
+      APP_NAME: ${APP_NAME}
+      DEFAULT_TIMEZONE: ${DEFAULT_TIMEZONE}
+      PROVIDER_DEFAULT_TIMEOUT_MS: ${PROVIDER_DEFAULT_TIMEOUT_MS}
+      PROVIDER_DEFAULT_RETRY_COUNT: ${PROVIDER_DEFAULT_RETRY_COUNT}
+      PROVIDER_DEFAULT_RATE_LIMIT_RPS: ${PROVIDER_DEFAULT_RATE_LIMIT_RPS}
+    volumes:
+      - ./backend/logs:/app/logs
+    ports:
+      - "${BACKEND_PORT:-4021}:8000"
+    networks:
+      - fraudguard-network
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
+  # 🌐 Frontend (Next.js)
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      args:
+        VITE_API_URL: /api
+    container_name: fraudguard-frontend
+    restart: unless-stopped
+    depends_on:
+      - backend
+    ports:
+      - "${FRONTEND_PORT:-4022}:80"
+    networks:
+      - fraudguard-network
+    healthcheck:
+      test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://localhost/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 5s
+
+# 🔗 Shared Docker network
+networks:
+  fraudguard-network:
+    driver: bridge

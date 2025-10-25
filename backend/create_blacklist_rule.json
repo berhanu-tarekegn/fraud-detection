@@ -1,0 +1,155 @@
+{
+  "name": "Blacklist_Pre_Application_Check",
+  "owner": "fraud-team",
+  "tenant_scope": ["*"],
+  "dsl": {
+    "schema": {
+      "primary_key": ["phone"],
+      "columns": [
+        {
+          "name": "phone",
+          "type": "string",
+          "source": "context.phone",
+          "required": false
+        },
+        {
+          "name": "tin",
+          "type": "string",
+          "source": "context.tin",
+          "required": false
+        },
+        {
+          "name": "customer_number",
+          "type": "string",
+          "source": "context.customer_number",
+          "required": false
+        },
+        {
+          "name": "is_blacklisted",
+          "type": "string",
+          "source": "features.is_blacklisted",
+          "required": false
+        },
+        {
+          "name": "match_field",
+          "type": "string",
+          "source": "features.match_field",
+          "required": false
+        },
+        {
+          "name": "blacklist_reason",
+          "type": "string",
+          "source": "features.blacklist_reason",
+          "required": false
+        },
+        {
+          "name": "blacklist_action",
+          "type": "string",
+          "source": "features.blacklist_action",
+          "required": false
+        },
+        {
+          "name": "blacklisted_name",
+          "type": "string",
+          "source": "features.blacklisted_name",
+          "required": false
+        }
+      ]
+    },
+    "patterns": {
+      "library": [
+        {
+          "id": "BLACKLISTED",
+          "kind": "feature",
+          "expr": {
+            "!!": [
+              { "var": "features.is_blacklisted" }
+            ]
+          },
+          "severity": 100,
+          "reason": "CUSTOMER_IN_BLACKLIST_DATABASE"
+        },
+        {
+          "id": "BLACKLISTED_PHONE",
+          "kind": "combination",
+          "expr": {
+            "and": [
+              { "!!": [{ "var": "features.is_blacklisted" }] },
+              { "==": [{ "var": "features.match_field" }, "phone"] }
+            ]
+          },
+          "severity": 95,
+          "reason": "PHONE_NUMBER_BLACKLISTED"
+        },
+        {
+          "id": "BLACKLISTED_TIN",
+          "kind": "combination",
+          "expr": {
+            "and": [
+              { "!!": [{ "var": "features.is_blacklisted" }] },
+              { "==": [{ "var": "features.match_field" }, "tin"] }
+            ]
+          },
+          "severity": 98,
+          "reason": "TIN_NUMBER_BLACKLISTED"
+        },
+        {
+          "id": "BLACKLISTED_CUSTOMER_NUMBER",
+          "kind": "combination",
+          "expr": {
+            "and": [
+              { "!!": [{ "var": "features.is_blacklisted" }] },
+              { "==": [{ "var": "features.match_field" }, "customer_number"] }
+            ]
+          },
+          "severity": 100,
+          "reason": "CUSTOMER_NUMBER_BLACKLISTED"
+        }
+      ],
+      "formula": {
+        "or": [
+          { "var": "BLACKLISTED" },
+          { "var": "BLACKLISTED_PHONE" },
+          { "var": "BLACKLISTED_TIN" },
+          { "var": "BLACKLISTED_CUSTOMER_NUMBER" }
+        ]
+      }
+    },
+    "external": {
+      "features": [
+        {
+          "provider": "BlacklistCheckProvider",
+          "cache_ttl_sec": 300,
+          "payload": {
+            "phone": "{phone}",
+            "tin": "{tin}",
+            "customer_number": "{customer_number}"
+          }
+        }
+      ]
+    },
+    "scoring": {
+      "mode": "max",
+      "weights": {},
+      "thresholds": {
+        "allow": 0,
+        "step_up": 50,
+        "hold": 75,
+        "block": 90
+      }
+    },
+    "table": {
+      "include": [
+        "phone",
+        "tin",
+        "customer_number",
+        "is_blacklisted",
+        "match_field",
+        "blacklist_reason",
+        "blacklist_action",
+        "blacklisted_name"
+      ]
+    }
+  }
+}
+

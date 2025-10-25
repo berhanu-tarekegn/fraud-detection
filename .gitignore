@@ -1,0 +1,128 @@
+# =========================
+# GENERAL
+# =========================
+*.env
+*.env.local
+*.env.development.local
+*.env.test.local
+*.env.production.local
+.env.*
+.env
+
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.log
+logs/
+*.bak
+*.swp
+*.tmp
+
+# =========================
+# NEXT.JS / FRONTEND (Node)
+# =========================
+# Dependencies
+frontend/node_modules/
+frontend/.pnp/
+frontend/.yarn/
+frontend/.turbo/
+frontend/.next/
+frontend/out/
+frontend/build/
+
+# Next.js cache
+frontend/.next/
+frontend/.vercel/
+frontend/.cache/
+frontend/.parcel-cache/
+frontend/.eslintcache
+frontend/.stylelintcache
+
+# Testing / coverage
+frontend/coverage/
+frontend/.nyc_output/
+frontend/jest-html-reporters-*.html
+
+# OS-generated files
+frontend/npm-debug.log*
+frontend/yarn-debug.log*
+frontend/yarn-error.log*
+
+# Local development
+frontend/.env.local
+frontend/.env.development.local
+frontend/.env.test.local
+frontend/.env.production.local
+
+# =========================
+# FASTAPI / BACKEND (Python)
+# =========================
+# Python bytecode / cache
+backend/__pycache__/
+backend/**/*.py[cod]
+backend/*.py[cod]
+*.py[cod]
+
+# Virtual environments
+backend/venv/
+venv/
+.env/
+.env.bak
+.venv/
+
+# Build / distribution
+backend/build/
+backend/dist/
+backend/.eggs/
+backend/*.egg-info/
+backend/.pytest_cache/
+backend/.mypy_cache/
+backend/.ruff_cache/
+backend/.coverage
+backend/htmlcov/
+
+# Logs / runtime data
+backend/*.log
+backend/logs/
+backend/tmp/
+backend/*.db
+backend/*.sqlite3
+
+# IDEs / Editors
+backend/.idea/
+backend/.vscode/
+backend/.spyproject/
+
+# =========================
+# DOCKER / MISC
+# =========================
+docker-compose.override.yml
+*.pid
+*.seed
+*.pem
+*.crt
+*.key
+
+# =========================
+# OS-SPECIFIC
+# =========================
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+
+# Windows
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+
+# =========================
+# OPTIONAL: LOCAL TEST FILES
+# =========================
+# Uncomment if you use local notebooks or datasets
+# notebooks/
+# data/
+# *.csv
+# *.parquet
+# *.json

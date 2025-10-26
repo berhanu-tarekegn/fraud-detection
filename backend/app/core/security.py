@@ -111,6 +111,7 @@ async def verify_jwt_token(
                 "verify_exp": True,
                 "verify_iat": True,
                 "verify_iss": False,  # Relaxed for Docker networking
+                "verify_aud": False,  # Keycloak uses "account" as audience
             }
         )
         
@@ -132,14 +133,24 @@ async def verify_jwt_token(
 
 def extract_roles(claims: Dict[str, Any]) -> List[str]:
     """
-    Extract roles from JWT claims.
+    Extract roles from JWT claims, filtering out Keycloak system roles.
     
     Args:
         claims: Decoded JWT claims
         
     Returns:
-        List of role names
+        List of application role names (excludes Keycloak system roles)
     """
+    # Keycloak system roles to filter out
+    SYSTEM_ROLES = {
+        "offline_access",
+        "uma_authorization",
+        "default-roles-fraud-realm",
+        "view-profile",
+        "manage-account",
+        "manage-account-links",
+    }
+    
     roles = []
     
     # Keycloak realm roles
@@ -158,25 +169,44 @@ def extract_roles(claims: Dict[str, Any]) -> List[str]:
             if isinstance(client_roles, dict):
                 roles.extend(client_roles.get("roles", []))
     
-    return list(set(roles))  # Remove duplicates
+    # Filter out system roles and return unique application roles
+    app_roles = [role for role in set(roles) if role not in SYSTEM_ROLES]
+    
+    # Prioritize our application roles in order of authority
+    ROLE_PRIORITY = ["super_admin", "admin", "manager", "senior_analyst", "analyst", "viewer"]
+    
+    for priority_role in ROLE_PRIORITY:
+        if priority_role in app_roles:
+            return [priority_role] + [r for r in app_roles if r != priority_role]
+    
+    return app_roles
 
 
 async def get_current_user(
-    authorization: str = Header(..., description="Bearer token")
+    authorization: str = Header(..., description="Bearer token"),
+    db: Session = Depends(get_db)
 ) -> Dict[str, Any]:
     """
-    Get current user information from JWT token.
+    Get current user information from JWT token and backend database.
     
     Args:
         authorization: Authorization header with Bearer token
+        db: Database session
         
     Returns:
-        Dictionary with user information and roles
+        Dictionary with user information, user_id, role, and roles
     """
-    claims = await verify_jwt_token(authorization)
+    from app.models.user import User
     
-    return {
-        "sub": claims.get("sub"),
+    claims = await verify_jwt_token(authorization)
+    keycloak_id = claims.get("sub")
+    
+    # Query backend database to get user_id and role
+    user = db.query(User).filter(User.keycloak_id == keycloak_id).first()
+    
+    user_data = {
+        "keycloak_id": keycloak_id,
+        "sub": keycloak_id,
         "email": claims.get("email"),
         "preferred_username": claims.get("preferred_username"),
         "name": claims.get("name"),
@@ -184,6 +214,23 @@ async def get_current_user(
         "roles": extract_roles(claims),
         "claims": claims,
     }
+    
+    # Add backend user information if found
+    if user:
+        user_data["user_id"] = user.user_id
+        user_data["role"] = user.role
+        user_data["full_name"] = user.full_name
+        user_data["team"] = user.team
+    else:
+        # Log warning if user not synced to backend
+        logger.warning(
+            "User exists in Keycloak but not in backend database",
+            extra={"keycloak_id": keycloak_id, "email": claims.get("email")}
+        )
+        user_data["user_id"] = None
+        user_data["role"] = None
+    
+    return user_data
 
 
 def require_role(*required_roles: str):

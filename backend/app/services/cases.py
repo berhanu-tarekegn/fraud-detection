@@ -59,11 +59,23 @@ async def list_cases(
     assigned_to: Optional[str] = None,
     customer_id: Optional[str] = None,
     limit: int = 100,
-    offset: int = 0
+    offset: int = 0,
+    current_user_id: Optional[uuid.UUID] = None,
+    current_user_role: Optional[str] = None
 ) -> List[Case]:
-    """List cases with filters"""
+    """
+    List cases with filters and role-based access control.
+    - Analysts see only cases assigned to them
+    - Admins and super_admins see all cases
+    """
     query = db.query(Case)
     
+    # Role-based filtering
+    if current_user_role == 'analyst' and current_user_id:
+        # Analysts only see cases assigned to them
+        query = query.filter(Case.assigned_to == str(current_user_id))
+    
+    # Additional filters
     if status:
         query = query.filter(Case.status == status)
     if assigned_to:
@@ -72,6 +84,15 @@ async def list_cases(
         query = query.filter(Case.customer_id == customer_id)
     
     cases = query.order_by(desc(Case.created_at)).limit(limit).offset(offset).all()
+    
+    logger.info(
+        "Cases listed",
+        extra={
+            "count": len(cases),
+            "role": current_user_role,
+            "filtered_for_user": current_user_id if current_user_role == 'analyst' else None
+        }
+    )
     
     return cases
 

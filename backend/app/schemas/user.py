@@ -19,11 +19,11 @@ class UserCreate(BaseModel):
 class UserSyncRequest(BaseModel):
     """Sync user from Keycloak to backend database"""
     keycloak_id: str
-    username: str
     email: EmailStr
     first_name: str
     last_name: str
     role: str = "analyst"
+    team: Optional[str] = None
     tenant_id: Optional[str] = None
     enabled: bool = True
 
@@ -37,13 +37,11 @@ class UserLogin(BaseModel):
 class UserResponse(BaseModel):
     """User response"""
     user_id: UUID
-    username: str
     email: str
     full_name: str
     role: str
     team: Optional[str]
     is_active: bool
-    last_login_at: Optional[datetime]
     created_at: datetime
 
 
@@ -71,4 +69,12 @@ class LoginResponse(BaseModel):
     full_name: str
     role: str
     api_key: str
+
+
+class AnalystListItem(BaseModel):
+    """Analyst list item for case assignment"""
+    user_id: UUID
+    full_name: str
+    email: str
+    team: Optional[str]
 

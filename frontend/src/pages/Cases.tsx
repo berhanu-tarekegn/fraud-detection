@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { getCases, getCase, createCase, updateCase, assignCase, addCaseNote, resolveCase, closeCase } from '@/lib/api';
+import { getCases, getCase, createCase, updateCase, assignCase, addCaseNote, resolveCase, closeCase, getAnalysts } from '@/lib/api';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -13,6 +13,13 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Briefcase, Clock, User, Filter, Eye, UserPlus, MessageSquare, CheckCircle, XCircle, Plus, DollarSign, FileText } from 'lucide-react';
 import { toast } from '@/hooks/use-toast';
 import { useAuth } from '@/contexts/AuthContext';
+
+interface Analyst {
+  user_id: string;
+  full_name: string;
+  email: string;
+  team?: string;
+}
 
 interface Case {
   case_id: string;
@@ -83,6 +90,11 @@ export default function Cases() {
   const { data: cases = [], isLoading } = useQuery({
     queryKey: ['cases', statusFilter !== 'all' ? { status: statusFilter } : {}],
     queryFn: () => getCases(statusFilter !== 'all' ? { status: statusFilter } : {}),
+  });
+
+  const { data: analysts = [] } = useQuery<Analyst[]>({
+    queryKey: ['analysts'],
+    queryFn: getAnalysts,
   });
 
   const { data: caseDetail } = useQuery({
@@ -585,18 +597,25 @@ export default function Cases() {
           <DialogHeader>
             <DialogTitle>Assign Case</DialogTitle>
             <DialogDescription>
-              Assign this case to a team member for investigation
+              Assign this case to an analyst for investigation
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-4 py-4">
             <div className="space-y-2">
               <Label htmlFor="assignTo">Assign To</Label>
-              <Input
-                id="assignTo"
-                placeholder="Enter username or email"
-                value={assignTo}
-                onChange={(e) => setAssignTo(e.target.value)}
-              />
+              <Select value={assignTo} onValueChange={setAssignTo}>
+                <SelectTrigger>
+                  <SelectValue placeholder="Select an analyst" />
+                </SelectTrigger>
+                <SelectContent>
+                  {analysts.map((analyst) => (
+                    <SelectItem key={analyst.user_id} value={analyst.user_id}>
+                      {analyst.full_name} ({analyst.email})
+                      {analyst.team && ` - ${analyst.team}`}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             </div>
           </div>
           <DialogFooter>

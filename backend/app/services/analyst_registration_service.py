@@ -61,11 +61,11 @@ class AnalystRegistrationService:
         try:
             sync_request = UserSyncRequest(
                 keycloak_id=keycloak_user["user_id"],
-                username=registration_request.username,
                 email=registration_request.email,
                 first_name=registration_request.first_name,
                 last_name=registration_request.last_name,
                 role=registration_request.role,
+                team=registration_request.team,
                 tenant_id=derived_tenant_id,
                 enabled=True,
             )

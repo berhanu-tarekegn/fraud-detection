@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
-import { getUsers } from '@/lib/api';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { getUsers, registerAnalyst } from '@/lib/api';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -16,7 +16,8 @@ import {
   DialogTitle,
   DialogTrigger,
 } from '@/components/ui/dialog';
-import { Trash2, Users as UsersIcon } from 'lucide-react';
+import { Users as UsersIcon, Loader2 } from 'lucide-react';
+import { toast } from '@/hooks/use-toast';
 
 type DataManagementUser = {
   username: string;
@@ -38,55 +39,8 @@ type NormalizedUser = {
   isActive: boolean;
 };
 
-const dataManagementUsers: DataManagementUser[] = [
-  {
-    username: 'jane.analyst',
-    email: 'jane.analyst@fraud.com',
-    firstName: 'Jane',
-    lastName: 'Analyst',
-    password: 'SecurePass123!',
-    role: 'analyst',
-    team: 'Fraud Investigation',
-  },
-  {
-    username: 'mike.ops',
-    email: 'mike.ops@risklabs.io',
-    firstName: 'Michael',
-    lastName: 'Thompson',
-    password: 'OpsGuardian!@#',
-    role: 'ops_manager',
-    team: 'Operations Control',
-  },
-  {
-    username: 'sara.lead',
-    email: 'sara.lead@watchguard.ai',
-    firstName: 'Sara',
-    lastName: 'Leadbetter',
-    password: 'LeadSafe#2023',
-    role: 'team_lead',
-    team: 'High-Risk Review',
-  },
-  {
-    username: 'li.data',
-    email: 'li.data@insights.ai',
-    firstName: 'Li',
-    lastName: 'Zhang',
-    password: 'DataPulse987$',
-    role: 'data_scientist',
-    team: 'Behavioral Analytics',
-  },
-  {
-    username: 'omari.supervisor',
-    email: 'omari.supervisor@trustshield.io',
-    firstName: 'Omari',
-    lastName: 'Njoroge',
-    password: 'TrustAnchor42!',
-    role: 'supervisor',
-    team: 'Case Management',
-  },
-];
-
 export default function Users() {
+  const queryClient = useQueryClient();
   const { data: users, isLoading } = useQuery({
     queryKey: ['users'],
     queryFn: getUsers,
@@ -98,8 +52,44 @@ export default function Users() {
     firstName: '',
     lastName: '',
     password: '',
-    role: '',
+    role: 'analyst',
     team: '',
+  });
+
+  const registerMutation = useMutation({
+    mutationFn: (data: {
+      username: string;
+      email: string;
+      first_name: string;
+      last_name: string;
+      password: string;
+      role: string;
+      team?: string;
+    }) => registerAnalyst(data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['users'] });
+      setIsDialogOpen(false);
+      setFormData({
+        username: '',
+        email: '',
+        firstName: '',
+        lastName: '',
+        password: '',
+        role: 'analyst',
+        team: '',
+      });
+      toast({
+        title: 'Success',
+        description: 'Analyst registered successfully',
+      });
+    },
+    onError: (error: Error) => {
+      toast({
+        title: 'Error',
+        description: error.message || 'Failed to register analyst',
+        variant: 'destructive',
+      });
+    },
   });
 
   const handleDialogChange = (open: boolean) => {
@@ -111,7 +101,7 @@ export default function Users() {
         firstName: '',
         lastName: '',
         password: '',
-        role: '',
+        role: 'analyst',
         team: '',
       });
     }
@@ -123,9 +113,26 @@ export default function Users() {
 
   const handleRegisterAnalyst = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    // TODO: send `formData` to the registration endpoint when it becomes available.
-    console.log('Analyst registration payload ready for submission:', formData);
-    setIsDialogOpen(false);
+    
+    // Validate required fields
+    if (!formData.username || !formData.email || !formData.firstName || !formData.lastName || !formData.password) {
+      toast({
+        title: 'Validation Error',
+        description: 'Please fill in all required fields',
+        variant: 'destructive',
+      });
+      return;
+    }
+
+    registerMutation.mutate({
+      username: formData.username,
+      email: formData.email,
+      first_name: formData.firstName,
+      last_name: formData.lastName,
+      password: formData.password,
+      role: formData.role || 'analyst',
+      team: formData.team || undefined,
+    });
   };
 
   const normalizedUsers = useMemo<NormalizedUser[]>(() => {
@@ -186,43 +193,58 @@ export default function Users() {
             <form className="space-y-4" onSubmit={handleRegisterAnalyst}>
               <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                 <div className="space-y-2">
-                  <Label htmlFor="username">Username</Label>
+                  <Label htmlFor="username">
+                    Username <span className="text-destructive">*</span>
+                  </Label>
                   <Input
                     id="username"
+                    required
                     value={formData.username}
                     onChange={(e) => handleFormChange('username', e.target.value)}
                   />
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="email">Email</Label>
+                  <Label htmlFor="email">
+                    Email <span className="text-destructive">*</span>
+                  </Label>
                   <Input
                     id="email"
                     type="email"
+                    required
                     value={formData.email}
                     onChange={(e) => handleFormChange('email', e.target.value)}
                   />
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="firstName">First Name</Label>
+                  <Label htmlFor="firstName">
+                    First Name <span className="text-destructive">*</span>
+                  </Label>
                   <Input
                     id="firstName"
+                    required
                     value={formData.firstName}
                     onChange={(e) => handleFormChange('firstName', e.target.value)}
                   />
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="lastName">Last Name</Label>
+                  <Label htmlFor="lastName">
+                    Last Name <span className="text-destructive">*</span>
+                  </Label>
                   <Input
                     id="lastName"
+                    required
                     value={formData.lastName}
                     onChange={(e) => handleFormChange('lastName', e.target.value)}
                   />
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="password">Password</Label>
+                  <Label htmlFor="password">
+                    Password <span className="text-destructive">*</span>
+                  </Label>
                   <Input
                     id="password"
                     type="password"
+                    required
                     autoComplete="new-password"
                     value={formData.password}
                     onChange={(e) => handleFormChange('password', e.target.value)}
@@ -234,6 +256,7 @@ export default function Users() {
                     id="role"
                     value={formData.role}
                     onChange={(e) => handleFormChange('role', e.target.value)}
+                    placeholder="analyst"
                   />
                 </div>
                 <div className="space-y-2 md:col-span-2">
@@ -242,12 +265,24 @@ export default function Users() {
                     id="team"
                     value={formData.team}
                     onChange={(e) => handleFormChange('team', e.target.value)}
+                    placeholder="Investigation Team"
                   />
                 </div>
               </div>
               <DialogFooter className="pt-2">
-                <Button type="submit" className="bg-gradient-primary text-white">
-                  Save &amp; Continue
+                <Button 
+                  type="submit" 
+                  className="bg-gradient-primary text-white"
+                  disabled={registerMutation.isPending}
+                >
+                  {registerMutation.isPending ? (
+                    <>
+                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                      Registering...
+                    </>
+                  ) : (
+                    'Register Analyst'
+                  )}
                 </Button>
               </DialogFooter>
             </form>
@@ -255,107 +290,62 @@ export default function Users() {
         </Dialog>
       </div>
 
-      <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-        {normalizedUsers.map((user) => (
-          <Card key={user.id ?? user.username} className="shadow-card">
-            <CardHeader>
-              <div className="flex items-start justify-between">
-                <div className="flex items-center gap-3">
-                  <div className="h-12 w-12 rounded-full bg-gradient-primary flex items-center justify-center text-lg font-bold">
-                    {user.fullName?.charAt(0) || user.username.charAt(0) || 'U'}
-                  </div>
-                  <div>
-                    <CardTitle className="text-lg">{user.fullName}</CardTitle>
-                    <p className="text-sm text-muted-foreground">@{user.username}</p>
-                  </div>
-                </div>
-                <Badge variant={user.isActive ? 'default' : 'secondary'}>
-                  {user.isActive ? 'Active' : 'Inactive'}
-                </Badge>
-              </div>
-            </CardHeader>
-            <CardContent>
-              <div className="space-y-2 text-sm">
-                <div className="flex justify-between">
-                  <span className="text-muted-foreground">Email:</span>
-                  <span className="font-medium truncate ml-2">{user.email}</span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-muted-foreground">Role:</span>
-                  <Badge variant="outline" className="capitalize">
-                    {user.role}
-                  </Badge>
-                </div>
-                {user.team && (
-                  <div className="flex justify-between">
-                    <span className="text-muted-foreground">Team:</span>
-                    <span className="font-medium">{user.team}</span>
-                  </div>
-                )}
-              </div>
-            </CardContent>
-          </Card>
-        ))}
-      </div>
-
+      {/* Users DataTable */}
       <Card className="shadow-card">
-
-        <CardContent className="pt-4">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Username</TableHead>
-                <TableHead>Email</TableHead>
-                <TableHead>First Name</TableHead>
-                <TableHead>Last Name</TableHead>
-                <TableHead>Password</TableHead>
-                <TableHead>Role</TableHead>
-                <TableHead>Team</TableHead>
-                <TableHead className="text-right">Actions</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {dataManagementUsers.map((user) => (
-                <TableRow key={user.username}>
-                  <TableCell className="font-medium">{user.username}</TableCell>
-                  <TableCell className="truncate">{user.email}</TableCell>
-                  <TableCell>{user.firstName}</TableCell>
-                  <TableCell>{user.lastName}</TableCell>
-                  <TableCell className="font-mono text-xs">{user.password}</TableCell>
-                  <TableCell>
-                    <Badge variant="outline" className="capitalize">
-                      {user.role.split('_').join(' ')}
-                    </Badge>
-                  </TableCell>
-                  <TableCell>{user.team}</TableCell>
-                  <TableCell className="text-right">
-                    <div className="flex justify-end">
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        className="h-8 w-8 text-destructive"
-                        aria-label={`Delete ${user.username}`}
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </Button>
-                    </div>
-                  </TableCell>
+        <CardHeader>
+          <CardTitle>Registered Users</CardTitle>
+          <CardDescription>
+            All users registered in the system
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          {normalizedUsers.length > 0 ? (
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Full Name</TableHead>
+                  <TableHead>Email</TableHead>
+                  <TableHead>Role</TableHead>
+                  <TableHead>Team</TableHead>
+                  <TableHead>Status</TableHead>
                 </TableRow>
-              ))}
-            </TableBody>
-          </Table>
+              </TableHeader>
+              <TableBody>
+                {normalizedUsers.map((user) => (
+                  <TableRow key={user.id ?? user.username}>
+                    <TableCell className="font-medium">
+                      <div className="flex items-center gap-3">
+                        <div className="h-8 w-8 rounded-full bg-gradient-primary flex items-center justify-center text-sm font-bold text-white">
+                          {user.fullName?.charAt(0) || user.username.charAt(0) || 'U'}
+                        </div>
+                        <span>{user.fullName}</span>
+                      </div>
+                    </TableCell>
+                    <TableCell>{user.email}</TableCell>
+                    <TableCell>
+                      <Badge variant="outline" className="capitalize">
+                        {user.role}
+                      </Badge>
+                    </TableCell>
+                    <TableCell>{user.team || '—'}</TableCell>
+                    <TableCell>
+                      <Badge variant={user.isActive ? 'default' : 'secondary'}>
+                        {user.isActive ? 'Active' : 'Inactive'}
+                      </Badge>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          ) : (
+            <div className="flex flex-col items-center justify-center py-16">
+              <UsersIcon className="h-16 w-16 text-muted-foreground mb-4" />
+              <h3 className="text-xl font-semibold mb-2">No users found</h3>
+              <p className="text-muted-foreground">Register analysts to get started</p>
+            </div>
+          )}
         </CardContent>
       </Card>
-
-      {normalizedUsers.length === 0 && (
-        <Card className="shadow-card">
-          <CardContent className="flex flex-col items-center justify-center py-16">
-            <UsersIcon className="h-16 w-16 text-muted-foreground mb-4" />
-            <h3 className="text-xl font-semibold mb-2">No users found</h3>
-            <p className="text-muted-foreground">Register users to get started</p>
-          </CardContent>
-        </Card>
-      )}
     </div>
   );
 }

@@ -17,15 +17,20 @@ class User(Base):
     # Minimal cached data for display purposes
     email = Column(Text, unique=True, nullable=False, index=True)
     full_name = Column(Text, nullable=False)
+    role = Column(String, nullable=False, default='analyst', index=True)
     is_active = Column(Boolean, default=True)
 
     # Backend-only
     api_key = Column(Text, unique=True, nullable=True)
     team = Column(Text, nullable=True)
+    
+    # Timestamps
+    created_at = Column(TIMESTAMP, nullable=False, default=datetime.utcnow)
+    updated_at = Column(TIMESTAMP, nullable=False, default=datetime.utcnow, onupdate=datetime.utcnow)
 
     __table_args__ = (
         CheckConstraint(
-            "role IN ('analyst', 'senior_analyst', 'manager', 'admin', 'viewer')",
+            "role IN ('analyst', 'senior_analyst', 'manager', 'admin', 'super_admin', 'viewer')",
             name="users_role_check"
         ),
     )

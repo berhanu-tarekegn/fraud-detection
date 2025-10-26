@@ -183,13 +183,11 @@ async def sync_user_from_keycloak(db: Session, sync_data: UserSyncRequest) -> Us
     # Create new user
     user = User(
         keycloak_id=sync_data.keycloak_id,
-        username=sync_data.username,
         email=sync_data.email,
         full_name=full_name,
         role=sync_data.role,
-        password_hash="KEYCLOAK_MANAGED",  # Password managed by Keycloak
         is_active=sync_data.enabled,
-        api_key=generate_api_key()  # Generate API key for backend access
+        team=sync_data.team
     )
     
     db.add(user)

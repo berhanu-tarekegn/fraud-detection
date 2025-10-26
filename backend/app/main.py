@@ -2,7 +2,7 @@
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.security import APIKeyHeader
+from fastapi.security import HTTPBearer
 from fastapi.openapi.utils import get_openapi
 import logging
 
@@ -32,7 +32,7 @@ app = FastAPI(
 )
 
 
-# Custom OpenAPI schema to add security
+# Custom OpenAPI schema to add JWT Bearer authentication
 def custom_openapi():
     if app.openapi_schema:
         return app.openapi_schema
@@ -40,17 +40,17 @@ def custom_openapi():
     openapi_schema = get_openapi(
         title=settings.APP_NAME,
         version="0.1.0",
-        description="Fraud Intelligence Engine MVP - Real-time fraud detection with rule-based engine",
+        description="Fraud Intelligence Engine MVP - Real-time fraud detection with rule-based engine and JWT authentication",
         routes=app.routes,
     )
     
-    # Add security scheme
+    # Add JWT Bearer security scheme
     openapi_schema["components"]["securitySchemes"] = {
-        "ApiKeyAuth": {
-            "type": "apiKey",
-            "in": "header",
-            "name": "x-api-key",
-            "description": "API Key Authentication. Use: `dev-key-change-me` for development"
+        "BearerAuth": {
+            "type": "http",
+            "scheme": "bearer",
+            "bearerFormat": "JWT",
+            "description": "JWT Bearer Token Authentication. Login via API Gateway to get token."
         }
     }
     
@@ -59,7 +59,7 @@ def custom_openapi():
         if path != "/health":  # Don't require auth for health check
             for method, operation in path_item.items():
                 if isinstance(operation, dict) and method in ["get", "post", "put", "delete", "patch"]:
-                    operation["security"] = [{"ApiKeyAuth": []}]
+                    operation["security"] = [{"BearerAuth": []}]
     
     app.openapi_schema = openapi_schema
     return app.openapi_schema

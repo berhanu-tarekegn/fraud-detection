@@ -5,7 +5,7 @@ from sqlalchemy.orm import Session
 from sqlalchemy import desc
 
 from app.db.session import get_db
-from app.core.security import verify_api_key
+from app.core.security import get_current_user, require_role
 from app.models.alert import Alert
 from app.models.case import Case
 from app.models.index import RuleMatchIndex
@@ -17,7 +17,7 @@ router = APIRouter(prefix="/investigation", tags=["investigation"])
 async def get_customer_360(
     customer_id: str,
     db: Session = Depends(get_db),
-    _: str = Depends(verify_api_key)
+    user: Dict[str, Any] = Depends(get_current_user)
 ):
     """Get 360-degree view of customer"""
     try:
@@ -94,7 +94,7 @@ async def get_customer_timeline(
     customer_id: str,
     limit: int = 100,
     db: Session = Depends(get_db),
-    _: str = Depends(verify_api_key)
+    user: Dict[str, Any] = Depends(get_current_user)
 ):
     """Get customer activity timeline"""
     try:

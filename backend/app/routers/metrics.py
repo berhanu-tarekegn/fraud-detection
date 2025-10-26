@@ -1,13 +1,13 @@
 """Metrics and reporting API endpoints"""
 from datetime import datetime, timedelta
-from typing import Optional
+from typing import Optional, Dict, Any
 from uuid import UUID
 from fastapi import APIRouter, Depends, HTTPException, status, Query
 from sqlalchemy.orm import Session
 from sqlalchemy import func, desc
 
 from app.db.session import get_db
-from app.core.security import verify_api_key
+from app.core.security import get_current_user, require_role
 from app.models.alert import Alert
 from app.models.case import Case
 from app.models.disposition import Disposition
@@ -19,7 +19,7 @@ router = APIRouter(prefix="/metrics", tags=["metrics"])
 @router.get("/summary")
 async def get_metrics_summary(
     db: Session = Depends(get_db),
-    _: str = Depends(verify_api_key)
+    user: Dict[str, Any] = Depends(get_current_user)
 ):
     """Get dashboard summary metrics"""
     try:
@@ -80,7 +80,7 @@ async def get_metrics_summary(
 async def get_alert_metrics(
     days: int = Query(7, description="Number of days to analyze"),
     db: Session = Depends(get_db),
-    _: str = Depends(verify_api_key)
+    user: Dict[str, Any] = Depends(get_current_user)
 ):
     """Get alert metrics"""
     try:
@@ -120,7 +120,7 @@ async def get_alert_metrics(
 async def get_case_metrics(
     days: int = Query(7, description="Number of days to analyze"),
     db: Session = Depends(get_db),
-    _: str = Depends(verify_api_key)
+    user: Dict[str, Any] = Depends(get_current_user)
 ):
     """Get case metrics"""
     try:
@@ -167,7 +167,7 @@ async def get_rule_performance(
     rule_id: UUID,
     days: int = Query(30, description="Number of days to analyze"),
     db: Session = Depends(get_db),
-    _: str = Depends(verify_api_key)
+    user: Dict[str, Any] = Depends(get_current_user)
 ):
     """Get rule performance metrics"""
     try:
@@ -225,7 +225,7 @@ async def get_rule_performance(
 async def get_disposition_summary(
     days: int = Query(30, description="Number of days to analyze"),
     db: Session = Depends(get_db),
-    _: str = Depends(verify_api_key)
+    user: Dict[str, Any] = Depends(get_current_user)
 ):
     """Get disposition summary metrics"""
     try:
@@ -267,7 +267,7 @@ async def get_top_rules_by_alerts(
     days: int = Query(7, description="Number of days to analyze"),
     limit: int = Query(10, description="Number of top rules to return"),
     db: Session = Depends(get_db),
-    _: str = Depends(verify_api_key)
+    user: Dict[str, Any] = Depends(get_current_user)
 ):
     """Get top rules by alert volume"""
     try:

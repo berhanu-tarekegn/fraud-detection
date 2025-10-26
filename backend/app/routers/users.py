@@ -1,11 +1,11 @@
 """User management API endpoints"""
-from typing import List, Optional
+from typing import List, Optional, Dict, Any
 from uuid import UUID
 from fastapi import APIRouter, Depends, HTTPException, status, Query
 from sqlalchemy.orm import Session
 
 from app.db.session import get_db
-from app.core.security import verify_api_key
+from app.core.security import get_current_user, require_role
 from app.schemas.user import UserCreate, UserResponse, UserUpdate, UserLogin, LoginResponse, UserSyncRequest
 from app.services.users import create_user, authenticate_user, list_users, get_user, update_user, sync_user_from_keycloak
 
@@ -16,7 +16,7 @@ router = APIRouter(prefix="/users", tags=["users"])
 async def register_user_endpoint(
     request: UserCreate,
     db: Session = Depends(get_db),
-    _: str = Depends(verify_api_key)
+    user: Dict[str, Any] = Depends(get_current_user)
 ):
     """Register new user"""
     try:
@@ -66,7 +66,7 @@ async def list_users_endpoint(
     limit: int = 100,
     offset: int = 0,
     db: Session = Depends(get_db),
-    _: str = Depends(verify_api_key)
+    user: Dict[str, Any] = Depends(get_current_user)
 ):
     """List users"""
     try:
@@ -90,7 +90,7 @@ async def list_users_endpoint(
 async def get_user_endpoint(
     user_id: UUID,
     db: Session = Depends(get_db),
-    _: str = Depends(verify_api_key)
+    user: Dict[str, Any] = Depends(get_current_user)
 ):
     """Get user by ID"""
     user = await get_user(db, user_id)
@@ -115,7 +115,7 @@ async def update_user_endpoint(
     user_id: UUID,
     request: UserUpdate,
     db: Session = Depends(get_db),
-    _: str = Depends(verify_api_key)
+    user: Dict[str, Any] = Depends(get_current_user)
 ):
     """Update user"""
     try:
@@ -139,7 +139,7 @@ async def update_user_endpoint(
 async def sync_user_from_keycloak_endpoint(
     request: UserSyncRequest,
     db: Session = Depends(get_db),
-    _: str = Depends(verify_api_key)
+    user: Dict[str, Any] = Depends(get_current_user)
 ):
     """
     Sync user from Keycloak to backend database.

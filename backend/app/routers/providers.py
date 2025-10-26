@@ -1,11 +1,11 @@
 """Providers API endpoints"""
-from typing import List
+from typing import List, Dict, Any
 from uuid import UUID
 from fastapi import APIRouter, Depends, HTTPException, status, Body
 from sqlalchemy.orm import Session
 
 from app.db.session import get_db
-from app.core.security import verify_api_key
+from app.core.security import get_current_user, require_role
 from app.schemas.provider import (
     ProviderCreate,
     ProviderResponse,
@@ -26,13 +26,17 @@ router = APIRouter(prefix="/providers", tags=["providers"])
 async def create_provider_endpoint(
     request: ProviderCreate,
     db: Session = Depends(get_db),
-    _: str = Depends(verify_api_key)
+    user: Dict[str, Any] = Depends(require_role("super_admin", "analyst"))
 ):
     """
     Create a new provider configuration.
     
+    Requires: super_admin or analyst role
+    
     Args:
         request: Provider creation request
+        db: Database session
+        user: Current authenticated user
         
     Returns:
         Created provider
@@ -87,7 +91,7 @@ async def create_provider_endpoint(
 @router.get("", response_model=List[ProviderResponse])
 async def list_providers_endpoint(
     db: Session = Depends(get_db),
-    _: str = Depends(verify_api_key)
+    user: Dict[str, Any] = Depends(get_current_user)
 ):
     """
     List all providers.
@@ -124,7 +128,7 @@ async def list_providers_endpoint(
 async def get_provider_by_name_endpoint(
     provider_name: str,
     db: Session = Depends(get_db),
-    _: str = Depends(verify_api_key)
+    user: Dict[str, Any] = Depends(get_current_user)
 ):
     """
     Get a provider by name.
@@ -162,7 +166,7 @@ async def update_provider_endpoint(
     provider_name: str,
     request: ProviderUpdate,
     db: Session = Depends(get_db),
-    _: str = Depends(verify_api_key)
+    user: Dict[str, Any] = Depends(get_current_user)
 ):
     """
     Update a provider configuration.
@@ -217,7 +221,7 @@ async def update_provider_endpoint(
 async def delete_provider_endpoint(
     provider_name: str,
     db: Session = Depends(get_db),
-    _: str = Depends(verify_api_key)
+    user: Dict[str, Any] = Depends(get_current_user)
 ):
     """
     Delete a provider.
@@ -241,7 +245,7 @@ async def delete_provider_endpoint(
 async def bulk_delete_providers_endpoint(
     request: BulkDeleteRequest,
     db: Session = Depends(get_db),
-    _: str = Depends(verify_api_key)
+    user: Dict[str, Any] = Depends(get_current_user)
 ):
     """
     Bulk delete providers by names.
@@ -275,7 +279,7 @@ async def bulk_delete_providers_endpoint(
 async def toggle_provider_endpoint(
     provider_name: str,
     db: Session = Depends(get_db),
-    _: str = Depends(verify_api_key)
+    user: Dict[str, Any] = Depends(get_current_user)
 ):
     """
     Toggle provider enabled/disabled status.
@@ -317,7 +321,7 @@ async def test_provider_endpoint(
     provider_name: str,
     request: ProviderTestRequest,
     db: Session = Depends(get_db),
-    _: str = Depends(verify_api_key)
+    user: Dict[str, Any] = Depends(get_current_user)
 ):
     """
     Test a provider by making a call with the provided payload.
@@ -364,7 +368,7 @@ async def test_provider_endpoint(
 async def test_database_connection_endpoint(
     provider_name: str,
     db: Session = Depends(get_db),
-    _: str = Depends(verify_api_key)
+    user: Dict[str, Any] = Depends(get_current_user)
 ):
     """
     Test database connection for a database provider.

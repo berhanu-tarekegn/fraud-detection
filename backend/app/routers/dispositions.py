@@ -1,10 +1,11 @@
 """Disposition management API endpoints"""
 from uuid import UUID
 from fastapi import APIRouter, Depends, HTTPException, status
+from typing import Dict, Any
 from sqlalchemy.orm import Session
 
 from app.db.session import get_db
-from app.core.security import verify_api_key
+from app.core.security import get_current_user, require_role
 from app.schemas.disposition import DispositionCreate, DispositionResponse
 from app.services.dispositions import create_disposition, get_disposition, get_disposition_by_case
 
@@ -15,7 +16,7 @@ router = APIRouter(prefix="/dispositions", tags=["dispositions"])
 async def create_disposition_endpoint(
     request: DispositionCreate,
     db: Session = Depends(get_db),
-    _: str = Depends(verify_api_key)
+    user: Dict[str, Any] = Depends(get_current_user)
 ):
     """Create disposition for case"""
     try:
@@ -31,7 +32,7 @@ async def create_disposition_endpoint(
 async def get_disposition_endpoint(
     disposition_id: UUID,
     db: Session = Depends(get_db),
-    _: str = Depends(verify_api_key)
+    user: Dict[str, Any] = Depends(get_current_user)
 ):
     """Get disposition by ID"""
     disposition = await get_disposition(db, disposition_id)
@@ -47,7 +48,7 @@ async def get_disposition_endpoint(
 async def get_disposition_by_case_endpoint(
     case_id: UUID,
     db: Session = Depends(get_db),
-    _: str = Depends(verify_api_key)
+    user: Dict[str, Any] = Depends(get_current_user)
 ):
     """Get disposition by case ID"""
     disposition = await get_disposition_by_case(db, case_id)

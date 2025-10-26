@@ -11,6 +11,7 @@ import Providers from "./pages/Providers";
 import Rules from "./pages/Rules";
 import CustomRules from "./pages/CustomRules";
 import Evaluate from "./pages/Evaluate";
+import FraudCheck from "./pages/FraudCheck";
 import Alerts from "./pages/Alerts";
 import Cases from "./pages/Cases";
 import MLModels from "./pages/MLModels";
@@ -55,7 +56,7 @@ const AppRoutes = () => {
         <Route path="providers" element={<Providers />} />
         <Route path="rules" element={<Rules />} />
         <Route path="custom-rules" element={<CustomRules />} />
-        <Route path="evaluate" element={<Evaluate />} />
+        <Route path="evaluate" element={<FraudCheck />} />
         <Route path="alerts" element={<Alerts />} />
         <Route path="cases" element={<Cases />} />
         <Route path="ml-models" element={<MLModels />} />

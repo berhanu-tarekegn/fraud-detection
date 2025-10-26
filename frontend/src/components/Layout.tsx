@@ -32,7 +32,7 @@ const navItems = [
   { path: '/providers', label: 'Providers', icon: Database },
   { path: '/rules', label: 'Rules', icon: FileText },
   { path: '/custom-rules', label: 'Custom Rules', icon: Code },
-  { path: '/evaluate', label: 'Evaluate', icon: Play },
+  { path: '/evaluate', label: 'Fraud Check', icon: Play },
   { path: '/alerts', label: 'Alerts', icon: AlertTriangle },
   { path: '/cases', label: 'Cases', icon: Briefcase },
   { path: '/ml-models', label: 'ML Models', icon: Brain },

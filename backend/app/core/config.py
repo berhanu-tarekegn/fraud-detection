@@ -23,7 +23,7 @@ class Settings(BaseSettings):
     PROVIDER_DEFAULT_RETRY_COUNT: int = 1
     PROVIDER_DEFAULT_RATE_LIMIT_RPS: int = 10
     
-    # Keycloak settings for JWT validation
+    # Keycloak settings for JWT validation / admin operations
     KEYCLOAK_URL: str = os.getenv("KEYCLOAK_URL", "http://keycloak:8080")
     KEYCLOAK_REALM: str = os.getenv("KEYCLOAK_REALM", "fraud-realm")
     KEYCLOAK_CLIENT_ID: str = os.getenv("KEYCLOAK_CLIENT_ID", "fraud-gateway")

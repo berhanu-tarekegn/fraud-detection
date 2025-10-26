@@ -1,7 +1,5 @@
-// API base URL - uses /api prefix which nginx proxies to the backend service
-const API_GATEWAY_URL = import.meta.env.VITE_API_URL || '/api';
-// In production, nginx routes /api to backend:8000
-// In development, the Vite proxy routes /api to localhost:8000
+// API base URL (proxied to backend in dev/prod)
+const API_BASE_URL = import.meta.env.VITE_API_URL || '/api';
 
 let authToken: string | null = localStorage.getItem('authToken');
 
@@ -16,18 +14,45 @@ export const setAuthToken = (token: string | null) => {
 
 export const getAuthToken = () => authToken;
 
+// Chatbot
+export interface ChatMessage {
+  role: 'user' | 'assistant';
+  content: string;
+}
+
+export interface ChatRequest {
+  messages: ChatMessage[];
+  task_type: 'sql_template' | 'feature_mapping' | 'rule_json';
+  context?: string;
+}
+
+export interface ChatResponse {
+  message: string;
+  token_usage?: {
+    prompt_tokens: number;
+    completion_tokens: number;
+  };
+}
+
+export const chatCompletion = async (request: ChatRequest): Promise<ChatResponse> => {
+  return fetchWithAuth('/chatbot/chat', {
+    method: 'POST',
+    body: JSON.stringify(request),
+  });
+};
+
 const fetchWithAuth = async (url: string, options: RequestInit = {}) => {
   const headers: HeadersInit = {
     'Content-Type': 'application/json',
     ...(options.headers || {}),
   };
 
-  // Use Bearer token for API Gateway authentication
+  // Attach backend auth token when available
   if (authToken) {
     headers['Authorization'] = `Bearer ${authToken}`;
   }
 
-  const response = await fetch(`${API_GATEWAY_URL}${url}`, {
+  const response = await fetch(`${API_BASE_URL}${url}`, {
     ...options,
     headers,
   });
@@ -43,9 +68,9 @@ const fetchWithAuth = async (url: string, options: RequestInit = {}) => {
   return response.json();
 };
 
-// Auth - Login through API Gateway (public endpoint)
+// Auth - Login via backend (public endpoint)
 export const login = async (username: string, password: string) => {
-  const response = await fetch(`${API_GATEWAY_URL}/auth/login`, {
+  const response = await fetch(`${API_BASE_URL}/auth/login`, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
@@ -71,11 +96,13 @@ export const login = async (username: string, password: string) => {
 export const register = async (data: {
   username: string;
   email: string;
-  full_name: string;
+  first_name: string;
+  last_name: string;
   password: string;
+  tenant_id?: string;
   phone_number?: string;
 }) => {
-  const response = await fetch(`${API_GATEWAY_URL}/register`, {
+  const response = await fetch(`${API_BASE_URL}/register`, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
@@ -384,7 +411,7 @@ export const uploadMLData = async (file: File) => {
     headers['Authorization'] = `Bearer ${authToken}`;
   }
 
-  const response = await fetch(`${API_GATEWAY_URL}/ml/upload-data`, {
+  const response = await fetch(`${API_BASE_URL}/ml/upload-data`, {
     method: 'POST',
     headers,
     body: formData,
@@ -404,6 +431,18 @@ export const uploadMLData = async (file: File) => {
 export const trainMLModel = async (modelName: string, imbalanceMethod: string = 'smote') => {
   return fetchWithAuth(`/ml/train-model?model_name=${modelName}&imbalance_method=${imbalanceMethod}`, {
     method: 'POST',
+  });
+};
+
+// Chatbot API
+export const chatWithBot = async (data: {
+  messages: Array<{ role: 'user' | 'assistant'; content: string }>;
+  task_type: 'sql_template' | 'feature_mapping' | 'rule_json';
+  context?: string;
+}) => {
+  return fetchWithAuth('/chatbot/chat', {
+    method: 'POST',
+    body: JSON.stringify(data),
   });
 };
 

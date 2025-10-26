@@ -11,7 +11,7 @@ from app.schemas.auth import LoginRequest, TokenResponse, RefreshTokenRequest
 
 logger = logging.getLogger(__name__)
 
-router = APIRouter(prefix="/auth", tags=["Authentication"])
+router = APIRouter(prefix="/auth", tags=["authentication"])
 
 
 def _build_login_payload(request: LoginRequest) -> dict:
@@ -42,8 +42,8 @@ async def login(request: LoginRequest) -> TokenResponse:
                 headers={"Content-Type": "application/x-www-form-urlencoded"},
                 timeout=10.0,
             )
-    except httpx.RequestError as exc:  # pragma: no cover - network failure
-        logger.error("Unable to connect to Keycloak: %s", exc)
+    except httpx.RequestError as exc:
+        logger.error("Unable to reach Keycloak: %s", exc)
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
             detail="Authentication service unavailable",
@@ -61,17 +61,16 @@ async def login(request: LoginRequest) -> TokenResponse:
             detail="Authentication service error",
         )
 
-    token_payload = response.json()
-
+    payload = response.json()
     role_value = None
     try:
-        claims = jwt.get_unverified_claims(token_payload.get("access_token", ""))
+        claims = jwt.get_unverified_claims(payload.get("access_token", ""))
         roles = extract_roles(claims)
         role_value = roles[0] if roles else None
-    except Exception as exc:  # pragma: no cover - best effort role detection
-        logger.debug("Failed to extract role from access token: %s", exc)
+    except Exception as exc:  # pragma: no cover
+        logger.debug("Unable to derive role from access token: %s", exc)
 
-    return TokenResponse(**token_payload, role=role_value)
+    return TokenResponse(**payload, role=role_value)
 
 
 @router.post("/token", response_model=TokenResponse)
@@ -94,8 +93,8 @@ async def refresh_token(request: RefreshTokenRequest) -> TokenResponse:
                 headers={"Content-Type": "application/x-www-form-urlencoded"},
                 timeout=10.0,
             )
-    except httpx.RequestError as exc:  # pragma: no cover
-        logger.error("Unable to refresh Keycloak token: %s", exc)
+    except httpx.RequestError as exc:
+        logger.error("Unable to refresh token: %s", exc)
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
             detail="Authentication service unavailable",
@@ -136,12 +135,12 @@ async def logout(refresh_token: str) -> None:
                 timeout=10.0,
             )
         if response.status_code not in (200, 204):
-            logger.warning("Keycloak logout responded with %s: %s", response.status_code, response.text)
+            logger.warning("Keycloak logout error %s: %s", response.status_code, response.text)
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail="Failed to revoke refresh token",
             )
-    except httpx.RequestError as exc:  # pragma: no cover
+    except httpx.RequestError as exc:
         logger.error("Unable to reach Keycloak during logout: %s", exc)
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,

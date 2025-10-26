@@ -1,4 +1,4 @@
-"""ML API endpoints for fraud detection models"""
+"""ML API endpoints for fraud detection models."""
 import os
 import logging
 from typing import List, Optional, Dict, Any
@@ -13,7 +13,6 @@ from app.schemas.ml import (
     PredictionResponse,
     AvailableModelsResponse,
     ModelInfo,
-    TrainingStatus,
 )
 from app.services.ml_service import ml_service
 
@@ -27,9 +26,7 @@ async def upload_training_data(
     file: UploadFile = File(...),
     user: Dict[str, Any] = Depends(get_current_user)
 ):
-    """Upload CSV data file for training"""
     try:
-        # Create uploads directory
         upload_dir = "backend/data"
         os.makedirs(upload_dir, exist_ok=True)
 
@@ -62,7 +59,6 @@ async def train_model(
     imbalance_method: str = "smote",
     user: Dict[str, Any] = Depends(get_current_user)
 ):
-    """Train a single model with specified parameters"""
     try:
         if ml_service.X_train is None:
             raise HTTPException(
@@ -86,7 +82,6 @@ async def compare_models(
     request: ModelComparisonRequest,
     user: Dict[str, Any] = Depends(get_current_user)
 ):
-    """Train and compare multiple models with different imbalance handling methods"""
     try:
         if ml_service.X_train is None:
             raise HTTPException(
@@ -101,97 +96,68 @@ async def compare_models(
                 try:
                     metrics = ml_service.train_and_evaluate(model_name, method)
                     results.append(ModelMetrics(**metrics))
-                except Exception as e:
-                    logger.warning(
-                        f"Error training {model_name} with {method}: {str(e)}")
-                    continue
+                except Exception as exc:
+                    logger.warning("Model %s (%s) failed: %s", model_name, method, exc)
 
         if not results:
-            raise HTTPException(
-                status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-                detail="No models were successfully trained."
-            )
+            raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail="No models trained")
 
-        # Find best models for each metric
         best_models = {}
         for metric_name in ["roc_auc", "pr_auc", "recall_at_5fpr", "f1"]:
-            best_result = max(results, key=lambda x: getattr(x, metric_name))
+            best = max(results, key=lambda item: getattr(item, metric_name))
             best_models[metric_name] = {
-                "model": best_result.model_name,
-                "method": best_result.imbalance_method,
-                "value": getattr(best_result, metric_name)
+                "model": best.model_name,
+                "method": best.imbalance_method,
+                "value": getattr(best, metric_name),
             }
 
-        # Create summary pivot table data
-        summary = {}
-        for result in results:
-            key = f"{result.model_name}_{result.imbalance_method}"
-            summary[key] = {
+        summary = {
+            f"{result.model_name}_{result.imbalance_method}": {
                 "roc_auc": result.roc_auc,
                 "pr_auc": result.pr_auc,
                 "recall_at_5fpr": result.recall_at_5fpr,
-                "f1": result.f1
+                "f1": result.f1,
             }
+            for result in results
+        }
 
         return ModelComparisonResponse(
             results=results,
             best_models=best_models,
             summary=summary,
-            message=f"Successfully trained and compared {len(results)} model configurations"
+            message=f"Successfully trained {len(results)} model configurations",
         )
-
     except HTTPException:
         raise
-    except Exception as e:
-        logger.error(f"Error comparing models: {str(e)}")
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Error comparing models: {str(e)}"
-        )
+    except Exception as exc:
+        logger.error("Error comparing models: %s", exc)
+        raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=str(exc))
 
 
 @router.post("/predict", response_model=PredictionResponse)
 async def predict_fraud(
     request: PredictionRequest,
-    user: Dict[str, Any] = Depends(get_current_user)
+    user: Dict[str, Any] = Depends(get_current_user),
 ):
-    """Predict fraud probability for a transaction"""
     try:
-        result = ml_service.predict(
-            request.transaction,
-            request.model_name,
-            request.imbalance_method
-        )
-
+        result = ml_service.predict(request.transaction, request.model_name, request.imbalance_method)
         return PredictionResponse(
             fraud_probability=result["fraud_probability"],
             prediction=result["prediction"],
             model_used=result["model_used"],
-            threshold=result["threshold"]
+            threshold=result["threshold"],
         )
-
-    except FileNotFoundError as e:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail=f"Model not found. Please train the model first."
-        )
-    except Exception as e:
-        logger.error(f"Error making prediction: {str(e)}")
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Error making prediction: {str(e)}"
-        )
+    except FileNotFoundError:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Model not found. Train the model first.")
+    except Exception as exc:
+        logger.error("Error predicting fraud: %s", exc)
+        raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=str(exc))
 
 
 @router.get("/models", response_model=AvailableModelsResponse)
-async def get_available_models(
-    user: Dict[str, Any] = Depends(get_current_user)
-):
-    """Get list of available trained models"""
+async def get_available_models(user: Dict[str, Any] = Depends(get_current_user)):
     try:
         models = ml_service.get_available_models()
-
-        # Check which models are actually trained
         for model in models:
             trained_methods = []
             for method in model["imbalance_methods"]:
@@ -199,44 +165,27 @@ async def get_available_models(
                     f"{model['name']}_{method}.joblib"
                 if model_path.exists():
                     trained_methods.append(method)
-
             model["imbalance_methods"] = trained_methods
             model["is_trained"] = len(trained_methods) > 0
 
         total_trained = sum(1 for m in models if m["is_trained"])
-
-        return AvailableModelsResponse(
-            models=[ModelInfo(**m) for m in models],
-            total_trained=total_trained
-        )
-
-    except Exception as e:
-        logger.error(f"Error getting available models: {str(e)}")
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Error getting available models: {str(e)}"
-        )
+        return AvailableModelsResponse(models=[ModelInfo(**m) for m in models], total_trained=total_trained)
+    except Exception as exc:
+        logger.error("Error getting available models: %s", exc)
+        raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=str(exc))
 
 
 @router.get("/health")
-async def ml_health(
-    user: Dict[str, Any] = Depends(get_current_user)
-):
-    """Check ML service health"""
+async def ml_health(user: Dict[str, Any] = Depends(get_current_user)):
     try:
         has_data = ml_service.X_train is not None
-        available_models = len(list(ml_service.models_dir.glob("*.joblib")))
-
+        model_files = list(ml_service.models_dir.glob("*.joblib"))
         return {
             "status": "healthy",
             "data_loaded": has_data,
-            "trained_models": available_models,
+            "trained_models": len(model_files),
             "data_samples": len(ml_service.X_train) if has_data else 0,
-            "models_directory": str(ml_service.models_dir)
+            "models_directory": str(ml_service.models_dir),
         }
-
-    except Exception as e:
-        return {
-            "status": "unhealthy",
-            "error": str(e)
-        }
+    except Exception as exc:
+        return {"status": "unhealthy", "error": str(exc)}

@@ -24,10 +24,9 @@ export default function Auth() {
   const [signupData, setSignupData] = useState({
     username: '',
     email: '',
-    full_name: '',
+    first_name: '',
+    last_name: '',
     password: '',
-    role: 'analyst',
-    team: 'fraud-team',
   });
 
   const handleLogin = async (e: React.FormEvent) => {
@@ -38,7 +37,13 @@ export default function Auth() {
     try {
       const response = await apiLogin(loginData.username, loginData.password);
 
-      const normalizedRole = (response.role || response.user?.role || 'analyst').toLowerCase();
+      const normalizedRole = (
+        response.role ||
+        response.user?.role ||
+        response.roles?.[0] ||
+        response.user?.roles?.[0] ||
+        'analyst'
+      ).toLowerCase();
       const userPayload = {
         user_id: response.user_id || response.user?.user_id || response.sub || response.user?.sub,
         username: response.username || response.user?.username || loginData.username,
@@ -177,13 +182,25 @@ export default function Auth() {
                 </div>
 
                 <div className="space-y-2">
-                  <Label htmlFor="signup-fullname">Full Name</Label>
+                  <Label htmlFor="signup-firstname">First Name</Label>
                   <Input
-                    id="signup-fullname"
+                    id="signup-firstname"
                     type="text"
-                    placeholder="John Doe"
-                    value={signupData.full_name}
-                    onChange={(e) => setSignupData({ ...signupData, full_name: e.target.value })}
+                    placeholder="John"
+                    value={signupData.first_name}
+                    onChange={(e) => setSignupData({ ...signupData, first_name: e.target.value })}
+                    required
+                  />
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="signup-lastname">Last Name</Label>
+                  <Input
+                    id="signup-lastname"
+                    type="text"
+                    placeholder="Doe"
+                    value={signupData.last_name}
+                    onChange={(e) => setSignupData({ ...signupData, last_name: e.target.value })}
                     required
                   />
                 </div>

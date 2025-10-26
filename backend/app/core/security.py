@@ -1,22 +1,20 @@
 """Security utilities - JWT Authentication with Role-Based Access Control"""
-from fastapi import Header, HTTPException, status, Depends, Request
-from sqlalchemy.orm import Session
+from fastapi import Header, HTTPException, status, Depends
 from typing import Optional, Dict, Any, List
-from functools import wraps
 from jose import jwt, JWTError
 import httpx
 from datetime import datetime
 import logging
 
 from app.core.config import settings
-from app.db.session import get_db
+# (No database dependency needed for JWT validation)
 
 logger = logging.getLogger(__name__)
 
 # JWKS cache
 _jwks_cache: Optional[Dict[str, Any]] = None
 _jwks_cache_time: Optional[datetime] = None
-JWKS_CACHE_TTL = settings.JWKS_CACHE_TTL  # seconds
+JWKS_CACHE_TTL = settings.JWKS_CACHE_TTL
 
 
 async def get_jwks_keys() -> Dict[str, Any]:
@@ -263,32 +261,4 @@ def require_role(*required_roles: str):
     return role_checker
 
 
-# Legacy API key support (deprecated but kept for backward compatibility)
-async def verify_api_key(
-    x_api_key: str = Header(...),
-    db: Session = Depends(get_db)
-) -> str:
-    """
-    DEPRECATED: Use JWT authentication instead.
-    Legacy API key validation for backward compatibility.
-    """
-    logger.warning("API key authentication is deprecated. Please use JWT tokens.")
-    
-    # Check if it's the dev API key
-    if x_api_key == settings.API_KEY:
-        return x_api_key
-    
-    # Check database for user-specific API key
-    from app.models.user import User
-    user = db.query(User).filter(
-        User.api_key == x_api_key,
-        User.is_active == True
-    ).first()
-    
-    if user:
-        return x_api_key
-    
-    raise HTTPException(
-        status_code=status.HTTP_403_FORBIDDEN,
-        detail="Invalid API key"
-    )
+ # Legacy API key support removed in favor of JWT auth

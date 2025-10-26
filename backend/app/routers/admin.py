@@ -1,4 +1,4 @@
-"""Admin endpoints for Keycloak-backed user management."""
+"""Admin endpoints for managing analysts via Keycloak."""
 from typing import Any, Dict
 
 from fastapi import APIRouter, Depends, HTTPException, status

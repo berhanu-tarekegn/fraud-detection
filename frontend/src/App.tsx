@@ -9,6 +9,7 @@ import Auth from "./pages/Auth";
 import Dashboard from "./pages/Dashboard";
 import Providers from "./pages/Providers";
 import Rules from "./pages/Rules";
+import CustomRules from "./pages/CustomRules";
 import Evaluate from "./pages/Evaluate";
 import Alerts from "./pages/Alerts";
 import Cases from "./pages/Cases";
@@ -52,13 +53,14 @@ const AppRoutes = () => {
         <Route path="dashboard" element={<Dashboard />} />
         <Route path="providers" element={<Providers />} />
         <Route path="rules" element={<Rules />} />
+        <Route path="custom-rules" element={<CustomRules />} />
         <Route path="evaluate" element={<Evaluate />} />
         <Route path="alerts" element={<Alerts />} />
         <Route path="cases" element={<Cases />} />
-        <Route path="dispositions" element={<Dispositions />} />
-        <Route path="watchlists" element={<Watchlists />} />
-        <Route path="investigation" element={<Investigation />} />
-        <Route path="metrics" element={<Metrics />} />
+        {/* <Route path="dispositions" element={<Dispositions />} /> */}
+        {/* <Route path="watchlists" element={<Watchlists />} /> */}
+        {/* <Route path="investigation" element={<Investigation />} /> */}
+        {/* <Route path="metrics" element={<Metrics />} /> */}
         <Route path="users" element={<Users />} />
       </Route>
       <Route path="*" element={<NotFound />} />

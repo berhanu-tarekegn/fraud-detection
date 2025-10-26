@@ -392,7 +392,7 @@ export default function CustomRules() {
               <Input
                 id="rule-name"
                 value={editingRule?.name || ''}
-                onChange={(e) => setEditingRule({ ...editingRule, name: e.target.value })}
+                onChange={(e) => updateEditingRule('name', e.target.value)}
                 placeholder="e.g., High Amount Check"
               />
             </div>

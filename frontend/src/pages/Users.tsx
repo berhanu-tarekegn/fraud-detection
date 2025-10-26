@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { getUsers } from '@/lib/api';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -26,6 +26,16 @@ type DataManagementUser = {
   password: string;
   role: string;
   team: string;
+};
+
+type NormalizedUser = {
+  id?: string;
+  username: string;
+  email: string;
+  fullName: string;
+  role: string;
+  team?: string;
+  isActive: boolean;
 };
 
 const dataManagementUsers: DataManagementUser[] = [
@@ -117,6 +127,39 @@ export default function Users() {
     console.log('Analyst registration payload ready for submission:', formData);
     setIsDialogOpen(false);
   };
+
+  const normalizedUsers = useMemo<NormalizedUser[]>(() => {
+    const extractAttribute = (user: any, key: string) => {
+      const value = user?.attributes?.[key];
+      if (Array.isArray(value)) {
+        return value[0];
+      }
+      return value;
+    };
+
+    return (users ?? []).map((user: any, index: number) => {
+      const firstName = user.first_name ?? user.firstName ?? '';
+      const lastName = user.last_name ?? user.lastName ?? '';
+      const fullNameFromParts = [firstName, lastName].filter(Boolean).join(' ');
+      const username = user.username ?? user.preferred_username ?? `user-${index + 1}`;
+      const role =
+        user.role ??
+        extractAttribute(user, 'role') ??
+        (Array.isArray(user.roles) ? user.roles[0] : undefined) ??
+        'analyst';
+      const team = user.team ?? extractAttribute(user, 'team');
+
+      return {
+        id: user.user_id ?? user.id ?? username,
+        username,
+        email: user.email ?? '—',
+        fullName: user.full_name,
+        role,
+        team,
+        isActive: typeof user.is_active === 'boolean' ? user.is_active : Boolean(user.enabled ?? true),
+      };
+    });
+  }, [users]);
 
   if (isLoading) {
     return <div className="flex items-center justify-center h-96">Loading users...</div>;
@@ -213,21 +256,21 @@ export default function Users() {
       </div>
 
       <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-        {users?.map((user: any) => (
-          <Card key={user.user_id} className="shadow-card">
+        {normalizedUsers.map((user) => (
+          <Card key={user.id ?? user.username} className="shadow-card">
             <CardHeader>
               <div className="flex items-start justify-between">
                 <div className="flex items-center gap-3">
                   <div className="h-12 w-12 rounded-full bg-gradient-primary flex items-center justify-center text-lg font-bold">
-                    {user.full_name?.charAt(0) || 'U'}
+                    {user.fullName?.charAt(0) || user.username.charAt(0) || 'U'}
                   </div>
                   <div>
-                    <CardTitle className="text-lg">{user.full_name}</CardTitle>
+                    <CardTitle className="text-lg">{user.fullName}</CardTitle>
                     <p className="text-sm text-muted-foreground">@{user.username}</p>
                   </div>
                 </div>
-                <Badge variant={user.is_active ? 'default' : 'secondary'}>
-                  {user.is_active ? 'Active' : 'Inactive'}
+                <Badge variant={user.isActive ? 'default' : 'secondary'}>
+                  {user.isActive ? 'Active' : 'Inactive'}
                 </Badge>
               </div>
             </CardHeader>
@@ -304,7 +347,7 @@ export default function Users() {
         </CardContent>
       </Card>
 
-      {users?.length === 0 && (
+      {normalizedUsers.length === 0 && (
         <Card className="shadow-card">
           <CardContent className="flex flex-col items-center justify-center py-16">
             <UsersIcon className="h-16 w-16 text-muted-foreground mb-4" />

@@ -2,18 +2,35 @@
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.security import HTTPBearer
 from fastapi.openapi.utils import get_openapi
 import logging
+
 from app.core.config import settings
 from app.core.logging import setup_logging, RequestIDMiddleware
 from app.core.errors import (
     FraudEngineError,
     RuleNotFoundError,
     RuleValidationError,
-    ProviderError
+    ProviderError,
 )
-from app.routers import rules, evaluate, providers, alerts, cases, dispositions, watchlists, users, investigation, metrics, ml,chatbot
+from app.routers import (
+    admin,
+    alerts,
+    auth,
+    cases,
+    chatbot,
+    dispositions,
+    evaluate,
+    investigation,
+    keycloak,
+    metrics,
+    ml,
+    providers,
+    registration,
+    rules,
+    users,
+    watchlists,
+)
 from app.schemas.common import HealthResponse
 
 # Setup logging
@@ -130,6 +147,11 @@ app.include_router(users.router, prefix=settings.API_PREFIX)
 app.include_router(investigation.router, prefix=settings.API_PREFIX)
 app.include_router(metrics.router, prefix=settings.API_PREFIX)
 app.include_router(ml.router, prefix=settings.API_PREFIX)
+app.include_router(auth.router, prefix=settings.API_PREFIX)
+app.include_router(keycloak.router, prefix=settings.API_PREFIX)
+app.include_router(admin.router, prefix=settings.API_PREFIX)
+app.include_router(registration.router, prefix=settings.API_PREFIX)
+app.include_router(chatbot.router, prefix=settings.API_PREFIX)
 app.include_router(chatbot.router, prefix=settings.API_PREFIX)
 
 
@@ -156,4 +178,3 @@ async def shutdown_event():
 if __name__ == "__main__":
     import uvicorn
     uvicorn.run(app, host="0.0.0.0", port=8000)
-

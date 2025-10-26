@@ -3,7 +3,7 @@ from fastapi import APIRouter, Depends, HTTPException, status, Request
 from typing import Dict
 from loguru import logger
 
-from app.core.security import verify_api_key
+from app.core.security import get_current_user
 from app.schemas.chatbot import ChatRequest, ChatResponse
 from app.services.chatbot_service import ChatbotService
 from app.core.config import settings
@@ -26,7 +26,7 @@ def get_chatbot_service() -> ChatbotService:
 async def chat_endpoint(
     request: ChatRequest,
     chatbot: ChatbotService = Depends(get_chatbot_service),
-    _: str = Depends(verify_api_key)
+    _: Dict[str, str] = Depends(get_current_user)
 ):
     """
     Chat with Gemini 2.0 Flash model.

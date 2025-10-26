@@ -40,3 +40,11 @@ class EvaluationError(FraudEngineError):
     """Rule evaluation failed"""
     pass
 
+
+class KeycloakIntegrationError(FraudEngineError):
+    """Raised when Keycloak admin operations fail."""
+
+    def __init__(self, message: str, status_code: int = 500, detail: str | None = None):
+        super().__init__(message)
+        self.status_code = status_code
+        self.detail = detail or message

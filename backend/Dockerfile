@@ -24,8 +24,8 @@ COPY . .
 # Create logs directory
 RUN mkdir -p /app/logs
 
-# Make entrypoint executable
-RUN chmod +x entrypoint.sh
+# Convert line endings and make entrypoint executable
+RUN sed -i 's/\r$//' entrypoint.sh && chmod +x entrypoint.sh
 
 # Expose port
 EXPOSE 8000

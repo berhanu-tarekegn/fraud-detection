@@ -110,12 +110,14 @@ services:
   # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
   # API Gateway - Authentication & Request Routing
   # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  # API Gateway
   apigateway:
     build:
       context: ./apigateway
       dockerfile: Dockerfile
-    container_name: fraudguard-apigateway
-    restart: unless-stopped
+    container_name: fraud-api-gateway
+    ports:
+      - "8002:8000"
     environment:
       # Application Settings
       APP_NAME: Fraud Detection API Gateway
@@ -143,12 +145,10 @@ services:
       ORCHESTRATOR_RETRY_DELAY: 1.0
       
       # CORS Configuration
-      CORS_ORIGINS: "*"
+      CORS_ORIGINS: '["*"]'
       CORS_CREDENTIALS: "true"
-      CORS_METHODS: "*"
-      CORS_HEADERS: "*"
-    ports:
-      - "${GATEWAY_PORT:-8002}:8000"
+      CORS_METHODS: '["*"]'
+      CORS_HEADERS: '["*"]'
     depends_on:
       keycloak:
         condition: service_healthy
@@ -156,6 +156,7 @@ services:
         condition: service_healthy
     networks:
       - fraudguard-network
+    restart: unless-stopped
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:8000/v1/health"]
       interval: 30s

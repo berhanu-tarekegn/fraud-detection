@@ -13,6 +13,8 @@ uvicorn = {extras = ["standard"], version = "^0.27.0"}
 httpx = "^0.26.0"
 python-jose = {extras = ["cryptography"], version = "^3.3.0"}
 pydantic-settings = "^2.1.0"
+pydantic = {extras = ["email"], version = "^2.0.0"}
+email-validator = "^2.0.0"
 loguru = "^0.7.2"
 aiofiles = "^23.2.1"
 python-multipart = "^0.0.6"

@@ -1,5 +1,3 @@
-version: '3.8'
-
 services:
   # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
   # PostgreSQL Database - Shared by Backend and Keycloak
@@ -25,8 +23,35 @@ services:
       timeout: 5s
       retries: 5
       start_period: 10s
-  
- 
+
+  # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  # pgAdmin - PostgreSQL Management Tool
+  # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  pgadmin:
+    image: dpage/pgadmin4:latest
+    container_name: fraudguard-pgadmin
+    restart: unless-stopped
+    environment:
+      PGADMIN_DEFAULT_EMAIL: ${PGADMIN_EMAIL:-admin@admin.com}
+      PGADMIN_DEFAULT_PASSWORD: ${PGADMIN_PASSWORD:-admin}
+      PGADMIN_CONFIG_SERVER_MODE: 'False'
+      PGADMIN_CONFIG_MASTER_PASSWORD_REQUIRED: 'False'
+    ports:
+      - "${PGADMIN_PORT:-5050}:80"
+    volumes:
+      - pgadmin-data:/var/lib/pgadmin
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - fraudguard-network
+    healthcheck:
+      test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://localhost/misc/ping"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 20s
+
   # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
   # Keycloak - Identity and Access Management
   # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -88,6 +113,11 @@ services:
       API_PREFIX: /api
       DEFAULT_TIMEZONE: ${DEFAULT_TIMEZONE:-Africa/Addis_Ababa}
       
+      # Keycloak Configuration (JWT Validation)
+      KEYCLOAK_URL: http://keycloak:8080
+      KEYCLOAK_REALM: ${KEYCLOAK_REALM:-fraud-realm}
+      KEYCLOAK_CLIENT_ID: ${KEYCLOAK_CLIENT_ID:-fraud-gateway}
+      
       # Provider Configuration
       PROVIDER_DEFAULT_TIMEOUT_MS: ${PROVIDER_DEFAULT_TIMEOUT_MS:-1500}
       PROVIDER_DEFAULT_RETRY_COUNT: ${PROVIDER_DEFAULT_RETRY_COUNT:-1}
@@ -137,6 +167,8 @@ services:
       KEYCLOAK_REALM: ${KEYCLOAK_REALM:-fraud-realm}
       KEYCLOAK_CLIENT_ID: ${KEYCLOAK_CLIENT_ID:-fraud-gateway}
       KEYCLOAK_CLIENT_SECRET: ${KEYCLOAK_CLIENT_SECRET:-}
+      KEYCLOAK_ADMIN_USERNAME: ${KEYCLOAK_ADMIN:-admin}
+      KEYCLOAK_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:-admin}
       JWKS_CACHE_TTL: 3600
       
       # Backend/Orchestrator Configuration
@@ -173,8 +205,8 @@ services:
       context: ./frontend
       dockerfile: Dockerfile
       args:
-        # Frontend will proxy /api to API Gateway
-        VITE_API_URL: http://localhost:${GATEWAY_PORT:-8002}
+        # Frontend uses nginx proxy - /api and /v1 are proxied to API Gateway
+        VITE_API_URL: /api
     container_name: fraudguard-frontend
     restart: unless-stopped
     ports:

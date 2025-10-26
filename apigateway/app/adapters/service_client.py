@@ -53,6 +53,19 @@ class ServiceClient:
         url = f"{self.base_url}{path}"
         last_exception = None
         
+        # Log request details
+        logger.info(
+            f"Making request to {self.service.name}",
+            extra={
+                "service": self.service.name,
+                "method": method,
+                "url": url,
+                "headers": kwargs.get("headers", {}),
+                "has_json": "json" in kwargs,
+                "has_data": "data" in kwargs,
+            }
+        )
+        
         for attempt in range(self.max_retries):
             try:
                 async with httpx.AsyncClient(timeout=self.timeout) as client:
@@ -61,23 +74,29 @@ class ServiceClient:
                     return response
                     
             except httpx.HTTPStatusError as e:
+                response_text = e.response.text if e.response.text else "(empty)"
+                status_code = e.response.status_code
+                attempt_num = attempt + 1
+                
                 logger.warning(
-                    f"Service HTTP error (attempt {attempt + 1}/{self.max_retries})",
+                    "Service HTTP error",
                     extra={
                         "service": self.service.name,
-                        "status_code": e.response.status_code,
+                        "status_code": status_code,
+                        "attempt": f"{attempt_num}/{self.max_retries}",
                         "url": url,
                         "method": method,
+                        "response_text": response_text[:500],
                     }
                 )
                 last_exception = e
                 
                 # Don't retry client errors (4xx)
-                if 400 <= e.response.status_code < 500:
+                if 400 <= status_code < 500:
                     raise GatewayException(
                         message=f"{self.service.name} service request failed",
-                        detail=f"Status {e.response.status_code}: {e.response.text}",
-                        status_code=e.response.status_code,
+                        detail=f"Status {status_code}: {response_text}",
+                        status_code=status_code,
                     )
                 
             except (httpx.TimeoutException, httpx.ConnectError, httpx.RequestError) as e:
@@ -139,12 +158,35 @@ class ServiceClient:
                 data=data,
             )
             
-            return response.json()
+            try:
+                return response.json()
+            except Exception as json_error:
+                logger.error(
+                    "Failed to parse JSON response",
+                    extra={
+                        "service": self.service.name,
+                        "error": str(json_error),
+                        "response_text": response.text[:500],
+                        "status_code": response.status_code,
+                    }
+                )
+                raise GatewayException(
+                    message=f"Invalid response from {self.service.name}",
+                    detail="Failed to parse JSON response",
+                    status_code=502,
+                )
             
         except GatewayException:
             raise
         except Exception as e:
-            logger.error(f"Unexpected error calling {self.service.name}: {str(e)}")
+            logger.error(
+                "Unexpected error",
+                extra={
+                    "service": self.service.name,
+                    "error": str(e),
+                    "error_type": type(e).__name__
+                }
+            )
             raise GatewayException(
                 message=f"Failed to communicate with {self.service.name}",
                 detail=str(e),

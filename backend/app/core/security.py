@@ -16,7 +16,7 @@ logger = logging.getLogger(__name__)
 # JWKS cache
 _jwks_cache: Optional[Dict[str, Any]] = None
 _jwks_cache_time: Optional[datetime] = None
-JWKS_CACHE_TTL = 3600  # 1 hour
+JWKS_CACHE_TTL = settings.JWKS_CACHE_TTL  # seconds
 
 
 async def get_jwks_keys() -> Dict[str, Any]:
@@ -30,7 +30,7 @@ async def get_jwks_keys() -> Dict[str, Any]:
             return _jwks_cache
     
     # Fetch new keys
-    jwks_uri = f"{settings.KEYCLOAK_URL}/realms/{settings.KEYCLOAK_REALM}/protocol/openid-connect/certs"
+    jwks_uri = settings.keycloak_jwks_uri
     
     try:
         async with httpx.AsyncClient() as client:
@@ -245,4 +245,3 @@ async def verify_api_key(
         status_code=status.HTTP_403_FORBIDDEN,
         detail="Invalid API key"
     )
-

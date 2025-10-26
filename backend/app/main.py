@@ -14,7 +14,23 @@ from app.core.errors import (
     RuleValidationError,
     ProviderError
 )
-from app.routers import rules, evaluate, providers, alerts, cases, dispositions, watchlists, users, investigation, metrics, ml
+from app.routers import (
+    rules,
+    evaluate,
+    providers,
+    alerts,
+    cases,
+    dispositions,
+    watchlists,
+    users,
+    investigation,
+    metrics,
+    ml,
+    auth,
+    keycloak,
+    admin,
+    registration,
+)
 from app.schemas.common import HealthResponse
 
 # Setup logging
@@ -131,6 +147,10 @@ app.include_router(users.router, prefix=settings.API_PREFIX)
 app.include_router(investigation.router, prefix=settings.API_PREFIX)
 app.include_router(metrics.router, prefix=settings.API_PREFIX)
 app.include_router(ml.router, prefix=settings.API_PREFIX)
+app.include_router(auth.router, prefix=settings.API_PREFIX)
+app.include_router(keycloak.router, prefix=settings.API_PREFIX)
+app.include_router(admin.router, prefix=settings.API_PREFIX)
+app.include_router(registration.router, prefix=settings.API_PREFIX)
 
 
 # Startup event
@@ -156,4 +176,3 @@ async def shutdown_event():
 if __name__ == "__main__":
     import uvicorn
     uvicorn.run(app, host="0.0.0.0", port=8000)
-

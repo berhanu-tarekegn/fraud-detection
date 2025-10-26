@@ -24,6 +24,7 @@ import {
   Menu,
   X,
   Code,
+  Brain,
 } from 'lucide-react';
 
 const navItems = [
@@ -34,6 +35,7 @@ const navItems = [
   { path: '/evaluate', label: 'Evaluate', icon: Play },
   { path: '/alerts', label: 'Alerts', icon: AlertTriangle },
   { path: '/cases', label: 'Cases', icon: Briefcase },
+  { path: '/ml-models', label: 'ML Models', icon: Brain },
   // { path: '/dispositions', label: 'Dispositions', icon: CheckCircle },
   // { path: '/watchlists', label: 'Watchlists', icon: Shield },
   // { path: '/investigation', label: 'Investigation', icon: Search },

@@ -98,6 +98,7 @@ services:
       dockerfile: Dockerfile
     container_name: fraudguard-backend
     restart: unless-stopped
+    entrypoint: ["./entrypoint.sh"]
     environment:
       # Database Configuration
       DATABASE_URL: postgresql+psycopg2://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@postgres:5432/fraud_db

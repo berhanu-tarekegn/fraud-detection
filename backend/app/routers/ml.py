@@ -1,13 +1,10 @@
 """ML API endpoints for fraud detection models"""
 import os
 import logging
-from typing import List, Optional
-from fastapi import APIRouter, Depends, HTTPException, status, UploadFile, File, Header
-from fastapi.responses import JSONResponse
-
 from typing import List, Optional, Dict, Any
+from fastapi import APIRouter, Depends, HTTPException, status, UploadFile, File
+
 from app.core.security import get_current_user
-from app.core.security import verify_api_key
 from app.schemas.ml import (
     ModelComparisonRequest,
     ModelComparisonResponse,
@@ -23,40 +20,6 @@ from app.services.ml_service import ml_service
 logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/ml", tags=["machine-learning"])
-
-
-async def verify_auth_or_gateway(
-    x_api_key: Optional[str] = Header(None),
-    x_user_id: Optional[str] = Header(None)
-) -> str:
-    """Verify API key OR allow requests from API Gateway (with X-User-ID)"""
-    # If coming through API Gateway, allow if X-User-ID header exists
-    if x_user_id:
-        logger.info(f"Request from API Gateway, user: {x_user_id}")
-        return "gateway"
-
-    # Otherwise, require API key
-    if not x_api_key:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Authentication required"
-        )
-
-    try:
-        # Verify API key
-        from app.core.config import settings
-        if x_api_key == settings.API_KEY:
-            return x_api_key
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="Invalid API key"
-        )
-    except Exception as e:
-        logger.error(f"Auth verification error: {str(e)}")
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="Authentication failed"
-        )
 
 
 @router.post("/upload-data", response_model=dict)
@@ -97,7 +60,7 @@ async def upload_training_data(
 async def train_model(
     model_name: str,
     imbalance_method: str = "smote",
-    _: str = Depends(verify_auth_or_gateway)
+    user: Dict[str, Any] = Depends(get_current_user)
 ):
     """Train a single model with specified parameters"""
     try:
@@ -190,7 +153,7 @@ async def compare_models(
 @router.post("/predict", response_model=PredictionResponse)
 async def predict_fraud(
     request: PredictionRequest,
-    _: str = Depends(verify_auth_or_gateway)
+    user: Dict[str, Any] = Depends(get_current_user)
 ):
     """Predict fraud probability for a transaction"""
     try:
@@ -222,7 +185,7 @@ async def predict_fraud(
 
 @router.get("/models", response_model=AvailableModelsResponse)
 async def get_available_models(
-    _: str = Depends(verify_auth_or_gateway)
+    user: Dict[str, Any] = Depends(get_current_user)
 ):
     """Get list of available trained models"""
     try:
@@ -257,7 +220,7 @@ async def get_available_models(
 
 @router.get("/health")
 async def ml_health(
-    _: str = Depends(verify_auth_or_gateway)
+    user: Dict[str, Any] = Depends(get_current_user)
 ):
     """Check ML service health"""
     try:

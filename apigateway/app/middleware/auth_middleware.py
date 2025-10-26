@@ -15,7 +15,11 @@ from app.core.exceptions import AuthenticationError, create_error_response
 
 # Public endpoints that don't require authentication
 PUBLIC_PATHS = [
+    "/",
     "/v1/health",
+    "/v1/register",
+    "/v1/auth/login",
+    "/v1/auth/token",
     "/docs",
     "/redoc",
     "/openapi.json",

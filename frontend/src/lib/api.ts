@@ -1,4 +1,7 @@
-const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:8000/api';
+// API Gateway base URL - uses /api prefix which nginx proxies to apigateway
+const API_GATEWAY_URL = import.meta.env.VITE_API_URL || '/api';
+// In production, nginx routes /api to apigateway:8000
+// In development, vite proxy routes /api to localhost:8002
 
 let authToken: string | null = localStorage.getItem('authToken');
 
@@ -19,29 +22,50 @@ const fetchWithAuth = async (url: string, options: RequestInit = {}) => {
     ...(options.headers || {}),
   };
 
+  // Use Bearer token for API Gateway authentication
   if (authToken) {
-    headers['X-API-Key'] = authToken;
+    headers['Authorization'] = `Bearer ${authToken}`;
   }
 
-  const response = await fetch(`${API_BASE_URL}${url}`, {
+  const response = await fetch(`${API_GATEWAY_URL}${url}`, {
     ...options,
     headers,
   });
 
   if (!response.ok) {
-    const error = await response.json().catch(() => ({ detail: 'Request failed' }));
-    throw new Error(error.detail || 'Request failed');
+    const error = await response.json().catch(() => ({ 
+      status: 'error',
+      message: 'Request failed' 
+    }));
+    throw new Error(error.message || error.detail || 'Request failed');
   }
 
   return response.json();
 };
 
-// Auth
+// Auth - Login through API Gateway (public endpoint)
 export const login = async (username: string, password: string) => {
-  return fetchWithAuth('/users/login', {
+  const response = await fetch(`${API_GATEWAY_URL}/v1/auth/login`, {
     method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+    },
     body: JSON.stringify({ username, password }),
   });
+
+  if (!response.ok) {
+    const error = await response.json().catch(() => ({ 
+      detail: 'Login failed' 
+    }));
+    throw new Error(error.detail || error.message || 'Login failed');
+  }
+
+  const data = await response.json();
+  // Store the access token
+  if (data.access_token) {
+    setAuthToken(data.access_token);
+  }
+  return data;
 };
 
 export const register = async (data: {
@@ -49,84 +73,95 @@ export const register = async (data: {
   email: string;
   full_name: string;
   password: string;
-  role: string;
-  team: string;
+  phone_number?: string;
 }) => {
-  return fetchWithAuth('/users/register', {
+  const response = await fetch(`${API_GATEWAY_URL}/v1/register`, {
     method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+    },
     body: JSON.stringify(data),
   });
+
+  if (!response.ok) {
+    const error = await response.json().catch(() => ({ 
+      detail: 'Registration failed' 
+    }));
+    throw new Error(error.detail || error.message || 'Registration failed');
+  }
+
+  return response.json();
 };
 
 // Dashboard
 export const getDashboardSummary = async () => {
-  return fetchWithAuth('/metrics/summary');
+  return fetchWithAuth('/orchestrator/metrics/summary');
 };
 
 // Providers
 export const getProviders = async () => {
-  return fetchWithAuth('/providers');
+  return fetchWithAuth('/orchestrator/providers');
 };
 
 export const createProvider = async (data: any) => {
-  return fetchWithAuth('/providers', {
+  return fetchWithAuth('/orchestrator/providers', {
     method: 'POST',
     body: JSON.stringify(data),
   });
 };
 
 export const updateProvider = async (name: string, data: any) => {
-  return fetchWithAuth(`/providers/${name}`, {
+  return fetchWithAuth(`/orchestrator/providers/${name}`, {
     method: 'PUT',
     body: JSON.stringify(data),
   });
 };
 
 export const deleteProvider = async (name: string) => {
-  return fetchWithAuth(`/providers/${name}`, {
+  return fetchWithAuth(`/orchestrator/providers/${name}`, {
     method: 'DELETE',
   });
 };
 
 export const toggleProvider = async (name: string) => {
-  return fetchWithAuth(`/providers/${name}/toggle`, {
+  return fetchWithAuth(`/orchestrator/providers/${name}/toggle`, {
     method: 'PATCH',
   });
 };
 
 export const testDatabaseConnection = async (name: string) => {
-  return fetchWithAuth(`/providers/${name}/test-connection`, {
+  return fetchWithAuth(`/orchestrator/providers/${name}/test-connection`, {
     method: 'POST',
   });
 };
 
 // Rules
 export const getRules = async () => {
-  return fetchWithAuth('/rules');
+  return fetchWithAuth('/orchestrator/rules');
 };
 
 export const createRule = async (data: any) => {
-  return fetchWithAuth('/rules', {
+  return fetchWithAuth('/orchestrator/rules', {
     method: 'POST',
     body: JSON.stringify(data),
   });
 };
 
 export const publishRule = async (ruleId: string) => {
-  return fetchWithAuth(`/rules/${ruleId}/publish`, {
+  return fetchWithAuth(`/orchestrator/rules/${ruleId}/publish`, {
     method: 'POST',
   });
 };
 
 export const evaluateRule = async (ruleId: string, data: any) => {
-  return fetchWithAuth(`/rules/${ruleId}/evaluate`, {
+  return fetchWithAuth(`/orchestrator/rules/${ruleId}/evaluate`, {
     method: 'POST',
     body: JSON.stringify(data),
   });
 };
 
 export const deleteRule = async (ruleId: string) => {
-  return fetchWithAuth(`/rules/${ruleId}`, {
+  return fetchWithAuth(`/orchestrator/rules/${ruleId}`, {
     method: 'DELETE',
   });
 };
@@ -134,32 +169,32 @@ export const deleteRule = async (ruleId: string) => {
 // Alerts
 export const getAlerts = async (params?: Record<string, any>) => {
   const query = params ? '?' + new URLSearchParams(params).toString() : '';
-  return fetchWithAuth(`/alerts${query}`);
+  return fetchWithAuth(`/orchestrator/alerts${query}`);
 };
 
 export const createAlert = async (data: any) => {
-  return fetchWithAuth('/alerts', {
+  return fetchWithAuth('/orchestrator/alerts', {
     method: 'POST',
     body: JSON.stringify(data),
   });
 };
 
 export const assignAlert = async (alertId: string, assignedTo: string) => {
-  return fetchWithAuth(`/alerts/${alertId}/assign`, {
+  return fetchWithAuth(`/orchestrator/alerts/${alertId}/assign`, {
     method: 'POST',
     body: JSON.stringify({ assigned_to: assignedTo }),
   });
 };
 
 export const addAlertNote = async (alertId: string, noteText: string, createdBy: string) => {
-  return fetchWithAuth(`/alerts/${alertId}/notes`, {
+  return fetchWithAuth(`/orchestrator/alerts/${alertId}/notes`, {
     method: 'POST',
     body: JSON.stringify({ note_text: noteText, note_type: 'comment', created_by: createdBy }),
   });
 };
 
 export const closeAlert = async (alertId: string) => {
-  return fetchWithAuth(`/alerts/${alertId}/close`, {
+  return fetchWithAuth(`/orchestrator/alerts/${alertId}/close`, {
     method: 'PATCH',
   });
 };
@@ -167,97 +202,97 @@ export const closeAlert = async (alertId: string) => {
 // Cases
 export const getCases = async (params?: Record<string, any>) => {
   const query = params ? '?' + new URLSearchParams(params).toString() : '';
-  return fetchWithAuth(`/cases${query}`);
+  return fetchWithAuth(`/orchestrator/cases${query}`);
 };
 
 export const getCase = async (caseId: string) => {
-  return fetchWithAuth(`/cases/${caseId}`);
+  return fetchWithAuth(`/orchestrator/cases/${caseId}`);
 };
 
 export const createCase = async (data: any) => {
-  return fetchWithAuth('/cases', {
+  return fetchWithAuth('/orchestrator/cases', {
     method: 'POST',
     body: JSON.stringify(data),
   });
 };
 
 export const updateCase = async (caseId: string, data: any, updatedBy: string) => {
-  return fetchWithAuth(`/cases/${caseId}?updated_by=${updatedBy}`, {
+  return fetchWithAuth(`/orchestrator/cases/${caseId}?updated_by=${updatedBy}`, {
     method: 'PUT',
     body: JSON.stringify(data),
   });
 };
 
 export const assignCase = async (caseId: string, assignedTo: string, assignedBy: string) => {
-  return fetchWithAuth(`/cases/${caseId}/assign`, {
+  return fetchWithAuth(`/orchestrator/cases/${caseId}/assign`, {
     method: 'POST',
     body: JSON.stringify({ assigned_to: assignedTo, assigned_by: assignedBy }),
   });
 };
 
 export const addCaseNote = async (caseId: string, noteText: string, createdBy: string) => {
-  return fetchWithAuth(`/cases/${caseId}/notes`, {
+  return fetchWithAuth(`/orchestrator/cases/${caseId}/notes`, {
     method: 'POST',
     body: JSON.stringify({ note_text: noteText, created_by: createdBy }),
   });
 };
 
 export const resolveCase = async (caseId: string, data: any) => {
-  return fetchWithAuth(`/cases/${caseId}/resolve`, {
+  return fetchWithAuth(`/orchestrator/cases/${caseId}/resolve`, {
     method: 'POST',
     body: JSON.stringify(data),
   });
 };
 
 export const closeCase = async (caseId: string, closedBy: string) => {
-  return fetchWithAuth(`/cases/${caseId}/close?closed_by=${closedBy}`, {
+  return fetchWithAuth(`/orchestrator/cases/${caseId}/close?closed_by=${closedBy}`, {
     method: 'PATCH',
   });
 };
 
 export const getCaseTimeline = async (caseId: string) => {
-  return fetchWithAuth(`/cases/${caseId}/timeline`);
+  return fetchWithAuth(`/orchestrator/cases/${caseId}/timeline`);
 };
 
 export const getCaseNotes = async (caseId: string) => {
-  return fetchWithAuth(`/cases/${caseId}/notes`);
+  return fetchWithAuth(`/orchestrator/cases/${caseId}/notes`);
 };
 
 // Watchlist
 export const getWatchlists = async (params?: Record<string, any>) => {
   const query = params ? '?' + new URLSearchParams(params).toString() : '';
-  return fetchWithAuth(`/watchlists${query}`);
+  return fetchWithAuth(`/orchestrator/watchlists${query}`);
 };
 
 export const createWatchlistEntry = async (data: any) => {
-  return fetchWithAuth('/watchlists', {
+  return fetchWithAuth('/orchestrator/watchlists', {
     method: 'POST',
     body: JSON.stringify(data),
   });
 };
 
 export const updateWatchlistEntry = async (watchlistId: string, data: any) => {
-  return fetchWithAuth(`/watchlists/${watchlistId}`, {
+  return fetchWithAuth(`/orchestrator/watchlists/${watchlistId}`, {
     method: 'PUT',
     body: JSON.stringify(data),
   });
 };
 
 export const deleteWatchlistEntry = async (watchlistId: string) => {
-  return fetchWithAuth(`/watchlists/${watchlistId}`, {
+  return fetchWithAuth(`/orchestrator/watchlists/${watchlistId}`, {
     method: 'DELETE',
   });
 };
 
 export const checkWatchlist = async (entityType: string, entityValue: string) => {
-  return fetchWithAuth('/watchlists/check', {
+  return fetchWithAuth('/orchestrator/watchlists/check', {
     method: 'POST',
     body: JSON.stringify({ entity_type: entityType, entity_value: entityValue }),
   });
 };
 
 export const bulkImportWatchlist = async (entries: any[]) => {
-  return fetchWithAuth('/watchlists/bulk/import', {
+  return fetchWithAuth('/orchestrator/watchlists/bulk/import', {
     method: 'POST',
     body: JSON.stringify({ entries }),
   });
@@ -265,44 +300,44 @@ export const bulkImportWatchlist = async (entries: any[]) => {
 
 // Investigation
 export const getCustomer360 = async (customerId: string) => {
-  return fetchWithAuth(`/investigation/customer/${customerId}`);
+  return fetchWithAuth(`/orchestrator/investigation/customer/${customerId}`);
 };
 
 export const getCustomerTimeline = async (customerId: string) => {
-  return fetchWithAuth(`/investigation/customer/${customerId}/timeline`);
+  return fetchWithAuth(`/orchestrator/investigation/customer/${customerId}/timeline`);
 };
 
 // Metrics
 export const getAlertMetrics = async (days: number = 7) => {
-  return fetchWithAuth(`/metrics/alerts?days=${days}`);
+  return fetchWithAuth(`/orchestrator/metrics/alerts?days=${days}`);
 };
 
 export const getCaseMetrics = async (days: number = 7) => {
-  return fetchWithAuth(`/metrics/cases?days=${days}`);
+  return fetchWithAuth(`/orchestrator/metrics/cases?days=${days}`);
 };
 
 export const getDispositionSummary = async (days: number = 30) => {
-  return fetchWithAuth(`/metrics/disposition-summary?days=${days}`);
+  return fetchWithAuth(`/orchestrator/metrics/disposition-summary?days=${days}`);
 };
 
 export const getTopRules = async (days: number = 7, limit: number = 10) => {
-  return fetchWithAuth(`/metrics/top-rules?days=${days}&limit=${limit}`);
+  return fetchWithAuth(`/orchestrator/metrics/top-rules?days=${days}&limit=${limit}`);
 };
 
 // Users
 export const getUsers = async () => {
-  return fetchWithAuth('/users');
+  return fetchWithAuth('/orchestrator/users');
 };
 
 export const createUser = async (data: any) => {
-  return fetchWithAuth('/users/register', {
+  return fetchWithAuth('/orchestrator/users/register', {
     method: 'POST',
     body: JSON.stringify(data),
   });
 };
 
 export const updateUser = async (userId: string, data: any) => {
-  return fetchWithAuth(`/users/${userId}`, {
+  return fetchWithAuth(`/orchestrator/users/${userId}`, {
     method: 'PUT',
     body: JSON.stringify(data),
   });
@@ -310,7 +345,7 @@ export const updateUser = async (userId: string, data: any) => {
 
 // Dispositions
 export const createDisposition = async (data: any) => {
-  return fetchWithAuth('/dispositions', {
+  return fetchWithAuth('/orchestrator/dispositions', {
     method: 'POST',
     body: JSON.stringify(data),
   });

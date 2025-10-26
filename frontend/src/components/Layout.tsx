@@ -32,7 +32,7 @@ const navItems = [
   { path: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
   { path: '/providers', label: 'Providers', icon: Database },
   { path: '/rules', label: 'Rules', icon: FileText },
-  { path: '/custom-rules', label: 'Custom Rules', icon: Code },
+  // { path: '/custom-rules', label: 'Custom Rules', icon: Code },
   { path: '/evaluate', label: 'Fraud Check', icon: Play },
   { path: '/alerts', label: 'Alerts', icon: AlertTriangle },
   { path: '/cases', label: 'Cases', icon: Briefcase },
@@ -61,9 +61,8 @@ export const Layout = () => {
       <div className="flex min-h-screen w-full bg-background">
         {/* Sidebar */}
         <aside
-          className={`fixed left-0 top-0 z-40 h-screen border-r border-border bg-card transition-all duration-300 ${
-            sidebarOpen ? 'w-64' : 'w-20'
-          }`}
+          className={`fixed left-0 top-0 z-40 h-screen border-r border-border bg-card transition-all duration-300 ${sidebarOpen ? 'w-64' : 'w-20'
+            }`}
         >
           <div className="flex h-16 items-center justify-between px-4 border-b border-border">
             {sidebarOpen ? (
@@ -105,9 +104,8 @@ export const Layout = () => {
                     <Link to={item.path}>
                       <Button
                         variant={isActive ? 'default' : 'ghost'}
-                        className={`w-full justify-start gap-3 ${
-                          !sidebarOpen && 'justify-center'
-                        } ${isActive && 'bg-gradient-primary'}`}
+                        className={`w-full justify-start gap-3 ${!sidebarOpen && 'justify-center'
+                          } ${isActive && 'bg-gradient-primary'}`}
                       >
                         <Icon className="h-5 w-5" />
                         {sidebarOpen && <span>{item.label}</span>}
@@ -124,52 +122,51 @@ export const Layout = () => {
             })}
           </nav>
 
-        <div className="absolute bottom-0 left-0 right-0 p-4 border-t border-border">
-          <div className={`flex items-center gap-3 mb-3 ${!sidebarOpen && 'justify-center'}`}>
-            <div className="h-10 w-10 rounded-full bg-gradient-primary flex items-center justify-center text-sm font-bold">
-              {user?.full_name?.charAt(0) || 'U'}
-            </div>
-            {sidebarOpen && (
-              <div className="flex-1 min-w-0">
-                <p className="text-sm font-medium truncate">{user?.full_name}</p>
-                <p className="text-xs text-muted-foreground truncate">{user?.role}</p>
+          <div className="absolute bottom-0 left-0 right-0 p-4 border-t border-border">
+            <div className={`flex items-center gap-3 mb-3 ${!sidebarOpen && 'justify-center'}`}>
+              <div className="h-10 w-10 rounded-full bg-gradient-primary flex items-center justify-center text-sm font-bold">
+                {user?.full_name?.charAt(0) || 'U'}
               </div>
-            )}
+              {sidebarOpen && (
+                <div className="flex-1 min-w-0">
+                  <p className="text-sm font-medium truncate">{user?.full_name}</p>
+                  <p className="text-xs text-muted-foreground truncate">{user?.role}</p>
+                </div>
+              )}
+            </div>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Button
+                  variant="outline"
+                  onClick={handleLogout}
+                  className={`w-full gap-2 ${!sidebarOpen && 'justify-center'}`}
+                >
+                  <LogOut className="h-4 w-4" />
+                  {sidebarOpen && <span>Logout</span>}
+                </Button>
+              </TooltipTrigger>
+              {!sidebarOpen && (
+                <TooltipContent side="right">
+                  <p>Logout</p>
+                </TooltipContent>
+              )}
+            </Tooltip>
           </div>
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <Button
-                variant="outline"
-                onClick={handleLogout}
-                className={`w-full gap-2 ${!sidebarOpen && 'justify-center'}`}
-              >
-                <LogOut className="h-4 w-4" />
-                {sidebarOpen && <span>Logout</span>}
-              </Button>
-            </TooltipTrigger>
-            {!sidebarOpen && (
-              <TooltipContent side="right">
-                <p>Logout</p>
-              </TooltipContent>
-            )}
-          </Tooltip>
-        </div>
-      </aside>
+        </aside>
 
-      {/* Main Content */}
-      <main
-        className={`flex-1 transition-all duration-300 ${
-          sidebarOpen ? 'ml-64' : 'ml-20'
-        }`}
-      >
-        <div className="p-8">
-          <Outlet />
-        </div>
-      </main>
+        {/* Main Content */}
+        <main
+          className={`flex-1 transition-all duration-300 ${sidebarOpen ? 'ml-64' : 'ml-20'
+            }`}
+        >
+          <div className="p-8">
+            <Outlet />
+          </div>
+        </main>
 
-      {/* Chatbot */}
-      <Chatbot />
-    </div>
+        {/* Chatbot */}
+        <Chatbot />
+      </div>
     </TooltipProvider>
   );
 };

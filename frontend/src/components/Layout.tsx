@@ -23,19 +23,21 @@ import {
   LogOut,
   Menu,
   X,
+  Code,
 } from 'lucide-react';
 
 const navItems = [
   { path: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
   { path: '/providers', label: 'Providers', icon: Database },
   { path: '/rules', label: 'Rules', icon: FileText },
+  { path: '/custom-rules', label: 'Custom Rules', icon: Code },
   { path: '/evaluate', label: 'Evaluate', icon: Play },
   { path: '/alerts', label: 'Alerts', icon: AlertTriangle },
   { path: '/cases', label: 'Cases', icon: Briefcase },
-  { path: '/dispositions', label: 'Dispositions', icon: CheckCircle },
-  { path: '/watchlists', label: 'Watchlists', icon: Shield },
-  { path: '/investigation', label: 'Investigation', icon: Search },
-  { path: '/metrics', label: 'Metrics', icon: BarChart3 },
+  // { path: '/dispositions', label: 'Dispositions', icon: CheckCircle },
+  // { path: '/watchlists', label: 'Watchlists', icon: Shield },
+  // { path: '/investigation', label: 'Investigation', icon: Search },
+  // { path: '/metrics', label: 'Metrics', icon: BarChart3 },
   { path: '/users', label: 'Users', icon: Users },
 ];
 

@@ -5,6 +5,8 @@ from typing import List, Optional
 from fastapi import APIRouter, Depends, HTTPException, status, UploadFile, File, Header
 from fastapi.responses import JSONResponse
 
+from typing import List, Optional, Dict, Any
+from app.core.security import get_current_user
 from app.core.security import verify_api_key
 from app.schemas.ml import (
     ModelComparisonRequest,
@@ -32,14 +34,14 @@ async def verify_auth_or_gateway(
     if x_user_id:
         logger.info(f"Request from API Gateway, user: {x_user_id}")
         return "gateway"
-    
+
     # Otherwise, require API key
     if not x_api_key:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Authentication required"
         )
-    
+
     try:
         # Verify API key
         from app.core.config import settings
@@ -60,29 +62,29 @@ async def verify_auth_or_gateway(
 @router.post("/upload-data", response_model=dict)
 async def upload_training_data(
     file: UploadFile = File(...),
-    _: str = Depends(verify_auth_or_gateway)
+    user: Dict[str, Any] = Depends(get_current_user)
 ):
     """Upload CSV data file for training"""
     try:
         # Create uploads directory
         upload_dir = "backend/data"
         os.makedirs(upload_dir, exist_ok=True)
-        
+
         # Save uploaded file
         file_path = os.path.join(upload_dir, file.filename)
         with open(file_path, "wb") as f:
             content = await file.read()
             f.write(content)
-        
+
         # Load data into service
         data_info = ml_service.load_data(file_path)
-        
+
         return {
             "message": "Data uploaded successfully",
             "file_path": file_path,
             "data_info": data_info
         }
-        
+
     except Exception as e:
         logger.error(f"Error uploading data: {str(e)}")
         raise HTTPException(
@@ -104,10 +106,10 @@ async def train_model(
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail="No data loaded. Please upload data first."
             )
-        
+
         metrics = ml_service.train_and_evaluate(model_name, imbalance_method)
         return ModelMetrics(**metrics)
-        
+
     except Exception as e:
         logger.error(f"Error training model: {str(e)}")
         raise HTTPException(
@@ -119,7 +121,7 @@ async def train_model(
 @router.post("/compare-models", response_model=ModelComparisonResponse)
 async def compare_models(
     request: ModelComparisonRequest,
-    _: str = Depends(verify_auth_or_gateway)
+    user: Dict[str, Any] = Depends(get_current_user)
 ):
     """Train and compare multiple models with different imbalance handling methods"""
     try:
@@ -128,24 +130,25 @@ async def compare_models(
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail="No data loaded. Please upload data first."
             )
-        
+
         results = []
-        
+
         for model_name in request.models:
             for method in request.imbalance_methods:
                 try:
                     metrics = ml_service.train_and_evaluate(model_name, method)
                     results.append(ModelMetrics(**metrics))
                 except Exception as e:
-                    logger.warning(f"Error training {model_name} with {method}: {str(e)}")
+                    logger.warning(
+                        f"Error training {model_name} with {method}: {str(e)}")
                     continue
-        
+
         if not results:
             raise HTTPException(
                 status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
                 detail="No models were successfully trained."
             )
-        
+
         # Find best models for each metric
         best_models = {}
         for metric_name in ["roc_auc", "pr_auc", "recall_at_5fpr", "f1"]:
@@ -155,7 +158,7 @@ async def compare_models(
                 "method": best_result.imbalance_method,
                 "value": getattr(best_result, metric_name)
             }
-        
+
         # Create summary pivot table data
         summary = {}
         for result in results:
@@ -166,14 +169,14 @@ async def compare_models(
                 "recall_at_5fpr": result.recall_at_5fpr,
                 "f1": result.f1
             }
-        
+
         return ModelComparisonResponse(
             results=results,
             best_models=best_models,
             summary=summary,
             message=f"Successfully trained and compared {len(results)} model configurations"
         )
-        
+
     except HTTPException:
         raise
     except Exception as e:
@@ -196,14 +199,14 @@ async def predict_fraud(
             request.model_name,
             request.imbalance_method
         )
-        
+
         return PredictionResponse(
             fraud_probability=result["fraud_probability"],
             prediction=result["prediction"],
             model_used=result["model_used"],
             threshold=result["threshold"]
         )
-        
+
     except FileNotFoundError as e:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
@@ -224,25 +227,26 @@ async def get_available_models(
     """Get list of available trained models"""
     try:
         models = ml_service.get_available_models()
-        
+
         # Check which models are actually trained
         for model in models:
             trained_methods = []
             for method in model["imbalance_methods"]:
-                model_path = ml_service.models_dir / f"{model['name']}_{method}.joblib"
+                model_path = ml_service.models_dir / \
+                    f"{model['name']}_{method}.joblib"
                 if model_path.exists():
                     trained_methods.append(method)
-            
+
             model["imbalance_methods"] = trained_methods
             model["is_trained"] = len(trained_methods) > 0
-        
+
         total_trained = sum(1 for m in models if m["is_trained"])
-        
+
         return AvailableModelsResponse(
             models=[ModelInfo(**m) for m in models],
             total_trained=total_trained
         )
-        
+
     except Exception as e:
         logger.error(f"Error getting available models: {str(e)}")
         raise HTTPException(
@@ -259,7 +263,7 @@ async def ml_health(
     try:
         has_data = ml_service.X_train is not None
         available_models = len(list(ml_service.models_dir.glob("*.joblib")))
-        
+
         return {
             "status": "healthy",
             "data_loaded": has_data,
@@ -267,7 +271,7 @@ async def ml_health(
             "data_samples": len(ml_service.X_train) if has_data else 0,
             "models_directory": str(ml_service.models_dir)
         }
-        
+
     except Exception as e:
         return {
             "status": "unhealthy",

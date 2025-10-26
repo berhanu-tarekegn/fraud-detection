@@ -7,7 +7,7 @@ from typing import Optional, Literal
 
 class AnalystRegistrationRequest(BaseModel):
     """Request schema for analyst registration by admin."""
-    
+
     model_config = ConfigDict(
         json_schema_extra={
             "example": {
@@ -21,7 +21,7 @@ class AnalystRegistrationRequest(BaseModel):
             }
         }
     )
-    
+
     # User credentials
     username: str = Field(
         ...,
@@ -38,7 +38,7 @@ class AnalystRegistrationRequest(BaseModel):
         min_length=8,
         description="User password (min 8 characters)"
     )
-    
+
     # Personal information
     first_name: str = Field(
         ...,
@@ -52,7 +52,7 @@ class AnalystRegistrationRequest(BaseModel):
         max_length=100,
         description="Last name"
     )
-    
+
     # Role and team
     role: Literal["analyst", "senior_analyst", "manager"] = Field(
         default="analyst",
@@ -66,7 +66,7 @@ class AnalystRegistrationRequest(BaseModel):
 
 class UserRegistrationRequest(BaseModel):
     """Request schema for user registration with fraud check."""
-    
+
     model_config = ConfigDict(
         json_schema_extra={
             "example": {
@@ -83,7 +83,7 @@ class UserRegistrationRequest(BaseModel):
             }
         }
     )
-    
+
     # User credentials
     username: str = Field(
         ...,
@@ -100,7 +100,7 @@ class UserRegistrationRequest(BaseModel):
         min_length=8,
         description="User password (min 8 characters)"
     )
-    
+
     # Personal information
     first_name: str = Field(
         ...,
@@ -114,13 +114,13 @@ class UserRegistrationRequest(BaseModel):
         max_length=100,
         description="Last name"
     )
-    
+
     # Optional tenant
     tenant_id: Optional[str] = Field(
         None,
         description="Tenant identifier (auto-assigned if not provided)"
     )
-    
+
     # Fraud check data
     phone_number: Optional[str] = Field(
         None,
@@ -150,7 +150,7 @@ class UserRegistrationRequest(BaseModel):
 
 class UserRegistrationResponse(BaseModel):
     """Response schema for user registration."""
-    
+
     model_config = ConfigDict(
         json_schema_extra={
             "example": {
@@ -165,7 +165,7 @@ class UserRegistrationResponse(BaseModel):
             }
         }
     )
-    
+
     status: str = Field(
         ...,
         description="Registration status (success/rejected)"

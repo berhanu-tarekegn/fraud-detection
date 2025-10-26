@@ -37,7 +37,17 @@ export default function Auth() {
 
     try {
       const response = await apiLogin(loginData.username, loginData.password);
-      login(loginData.username, loginData.password, response.api_key, response);
+
+      const normalizedRole = (response.role || response.user?.role || 'super_admin').toLowerCase();
+      const userPayload = {
+        user_id: response.user_id || response.user?.user_id || response.sub || response.user?.sub,
+        username: response.username || response.user?.username || loginData.username,
+        email: response.email || response.user?.email,
+        full_name: response.full_name || response.user?.full_name || response.name || loginData.username,
+        role: normalizedRole,
+      };
+
+      login(response.access_token ?? null, userPayload);
       toast.success('Successfully logged in!');
       navigate('/dashboard');
     } catch (err: any) {
@@ -69,7 +79,7 @@ export default function Auth() {
   return (
     <div className="flex min-h-screen items-center justify-center bg-background p-4">
       <div className="absolute inset-0 bg-gradient-primary opacity-5" />
-      
+
       <Card className="w-full max-w-md relative shadow-card">
         <CardHeader className="text-center">
           <div className="flex justify-center mb-4">
@@ -129,7 +139,7 @@ export default function Auth() {
                   {isLoading ? 'Logging in...' : 'Login'}
                 </Button>
 
-                
+
               </form>
             </TabsContent>
 

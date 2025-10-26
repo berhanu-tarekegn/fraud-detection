@@ -2,17 +2,17 @@ import React, { createContext, useContext, useState, useEffect } from 'react';
 import { setAuthToken, getAuthToken } from '@/lib/api';
 
 interface User {
-  user_id: string;
+  user_id?: string;
   username: string;
-  email: string;
-  full_name: string;
+  email?: string;
+  full_name?: string;
   role: string;
 }
 
 interface AuthContextType {
   user: User | null;
   isAuthenticated: boolean;
-  login: (username: string, password: string, apiKey: string, userData: User) => void;
+  login: (token: string | null, userData: User) => void;
   logout: () => void;
 }
 
@@ -32,8 +32,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   }, []);
 
-  const login = (username: string, password: string, apiKey: string, userData: User) => {
-    setAuthToken(apiKey);
+  const login = (token: string | null, userData: User) => {
+    if (token) {
+      setAuthToken(token);
+    }
     setUser(userData);
     setIsAuthenticated(true);
     localStorage.setItem('user', JSON.stringify(userData));

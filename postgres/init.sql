@@ -1,5 +1,5 @@
 -- PostgreSQL Initialization Script
--- Creates required databases for FraudGuard application
+-- Creates required databases for Epsilon application
 
 -- Create fraud_db database for backend
 SELECT 'CREATE DATABASE fraud_db'

@@ -42,9 +42,22 @@ async def list_alerts_endpoint(
     db: Session = Depends(get_db),
     user: Dict[str, Any] = Depends(get_current_user)
 ):
-    """List alerts with filters"""
+    """
+    List alerts with filters and role-based access control.
+    - Analysts see only alerts assigned to them
+    - Admins and super_admins see all alerts
+    """
     try:
-        alerts = await list_alerts(db, status_filter, assigned_to, customer_id, limit, offset)
+        alerts = await list_alerts(
+            db, 
+            status_filter, 
+            assigned_to, 
+            customer_id, 
+            limit, 
+            offset,
+            current_user_id=user.get('user_id'),
+            current_user_role=user.get('role')
+        )
         return [AlertListItem(
             alert_id=a.alert_id,
             rule_name=a.rule_name,
@@ -100,8 +113,19 @@ async def assign_alert_endpoint(
 ):
     """Assign alert to user"""
     try:
+        # Validate that assigned user exists in backend
+        from app.models.user import User
+        assigned_user = db.query(User).filter(User.user_id == request.assigned_to).first()
+        if not assigned_user:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND, 
+                detail=f"User with ID {request.assigned_to} not found in system"
+            )
+        
         alert = await assign_alert(db, alert_id, request.assigned_to)
         return alert
+    except HTTPException:
+        raise
     except ValueError as e:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(e))
 

@@ -1,4 +1,4 @@
-# Backend Dockerfile for FraudGuard
+# Backend Dockerfile for Epsilon
 FROM python:3.11-slim
 
 # Set working directory

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { getAlerts, assignAlert, addAlertNote, closeAlert, createCase } from '@/lib/api';
+import { getAlerts, assignAlert, addAlertNote, closeAlert, createCase, getAnalysts } from '@/lib/api';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -44,6 +44,12 @@ export default function Alerts() {
   const queryClient = useQueryClient();
   const { user } = useAuth();
   const currentUser = user?.username || 'current-user';
+
+  // Fetch analysts for assignment
+  const { data: analysts = [] } = useQuery({
+    queryKey: ['analysts'],
+    queryFn: getAnalysts,
+  });
 
   const { data: alerts = [], isLoading } = useQuery({
     queryKey: ['alerts', statusFilter !== 'all' ? { status: statusFilter } : {}],
@@ -452,18 +458,25 @@ export default function Alerts() {
           <DialogHeader>
             <DialogTitle>Assign Alert</DialogTitle>
             <DialogDescription>
-              Assign this alert to a team member for review
+              Assign this alert to an analyst for review
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-4 py-4">
             <div className="space-y-2">
               <Label htmlFor="assignTo">Assign To</Label>
-              <Input
-                id="assignTo"
-                placeholder="Enter username or email"
-                value={assignTo}
-                onChange={(e) => setAssignTo(e.target.value)}
-              />
+              <Select value={assignTo} onValueChange={setAssignTo}>
+                <SelectTrigger>
+                  <SelectValue placeholder="Select an analyst" />
+                </SelectTrigger>
+                <SelectContent>
+                  {analysts.map((analyst) => (
+                    <SelectItem key={analyst.user_id} value={analyst.user_id}>
+                      {analyst.full_name} ({analyst.email})
+                      {analyst.team && ` - ${analyst.team}`}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             </div>
           </div>
           <DialogFooter>

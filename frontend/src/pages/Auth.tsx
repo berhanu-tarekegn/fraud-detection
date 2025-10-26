@@ -92,15 +92,15 @@ export default function Auth() {
               <Shield className="h-8 w-8 text-white" />
             </div>
           </div>
-          <CardTitle className="text-3xl font-bold">FraudGuard</CardTitle>
+          <CardTitle className="text-3xl font-bold">Epsilon</CardTitle>
           <CardDescription>Enterprise Fraud Intelligence Platform</CardDescription>
         </CardHeader>
 
         <CardContent>
           <Tabs defaultValue="login" className="w-full">
-            <TabsList className="grid w-full grid-cols-2">
+            <TabsList className="grid w-full">
               <TabsTrigger value="login">Login</TabsTrigger>
-              <TabsTrigger value="signup">Sign Up</TabsTrigger>
+              {/* <TabsTrigger value="signup">Sign Up</TabsTrigger> */}
             </TabsList>
 
             <TabsContent value="login">
@@ -148,7 +148,7 @@ export default function Auth() {
               </form>
             </TabsContent>
 
-            <TabsContent value="signup">
+            {/* <TabsContent value="signup">
               <form onSubmit={handleSignup} className="space-y-4">
                 {error && (
                   <div className="flex items-center gap-2 text-sm text-destructive bg-destructive/10 p-3 rounded-md">
@@ -225,7 +225,7 @@ export default function Auth() {
                   {isLoading ? 'Creating account...' : 'Sign Up'}
                 </Button>
               </form>
-            </TabsContent>
+            </TabsContent> */}
           </Tabs>
         </CardContent>
       </Card>

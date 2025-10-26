@@ -4,7 +4,7 @@ services:
   # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
   postgres:
     image: postgres:15-alpine
-    container_name: fraudguard-postgres
+    container_name: Epsilon-postgres
     restart: unless-stopped
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-postgres}
@@ -16,7 +16,7 @@ services:
       - postgres-data:/var/lib/postgresql/data
       - ./postgres/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
     networks:
-      - fraudguard-network
+      - Epsilon-network
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-postgres}"]
       interval: 10s
@@ -29,7 +29,7 @@ services:
   # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
   pgadmin:
     image: dpage/pgadmin4:latest
-    container_name: fraudguard-pgadmin
+    container_name: Epsilon-pgadmin
     restart: unless-stopped
     environment:
       PGADMIN_DEFAULT_EMAIL: ${PGADMIN_EMAIL:-admin@admin.com}
@@ -44,7 +44,7 @@ services:
       postgres:
         condition: service_healthy
     networks:
-      - fraudguard-network
+      - Epsilon-network
     healthcheck:
       test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://localhost/misc/ping"]
       interval: 30s
@@ -57,7 +57,7 @@ services:
   # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
   keycloak:
     image: quay.io/keycloak/keycloak:23.0
-    container_name: fraudguard-keycloak
+    container_name: Epsilon-keycloak
     restart: unless-stopped
     command:
       - start-dev
@@ -81,7 +81,7 @@ services:
       postgres:
         condition: service_healthy
     networks:
-      - fraudguard-network
+      - Epsilon-network
     healthcheck:
       test: ["CMD-SHELL", "exec 3<>/dev/tcp/localhost/8080 && echo -e 'GET /health/ready HTTP/1.1\\r\\nHost: localhost\\r\\nConnection: close\\r\\n\\r\\n' >&3 && grep -q '200 OK' <&3"]
       interval: 30s
@@ -96,7 +96,7 @@ services:
     build:
       context: ./backend
       dockerfile: Dockerfile
-    container_name: fraudguard-backend
+    container_name: Epsilon-backend
     restart: unless-stopped
     entrypoint: ["./entrypoint.sh"]
     environment:
@@ -110,7 +110,7 @@ services:
       
       # Application Configuration
       API_KEY: ${API_KEY:-1863402205ef0cba93cef8ea2c472d1ee5ac316248488cc40d7977f5adff6d9d}
-      APP_NAME: ${APP_NAME:-FraudGuard}
+      APP_NAME: ${APP_NAME:-Epsilon}
       API_PREFIX: /api
       DEFAULT_TIMEZONE: ${DEFAULT_TIMEZONE:-Africa/Addis_Ababa}
       
@@ -131,7 +131,7 @@ services:
       postgres:
         condition: service_healthy
     networks:
-      - fraudguard-network
+      - Epsilon-network
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
       interval: 30s
@@ -149,7 +149,7 @@ services:
       args:
         # Frontend will call backend API directly
         VITE_API_URL: http://localhost:${BACKEND_PORT:-8000}/api
-    container_name: fraudguard-frontend
+    container_name: Epsilon-frontend
     restart: unless-stopped
     ports:
       - "${FRONTEND_PORT:-3000}:80"
@@ -157,7 +157,7 @@ services:
       backend:
         condition: service_healthy
     networks:
-      - fraudguard-network
+      - Epsilon-network
     healthcheck:
       test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://localhost/"]
       interval: 30s
@@ -169,17 +169,17 @@ services:
 # Docker Networks
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 networks:
-  fraudguard-network:
+  Epsilon-network:
     driver: bridge
-    name: fraudguard-network
+    name: Epsilon-network
 
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 # Docker Volumes - Data Persistence
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 volumes:
   postgres-data:
-    name: fraudguard-postgres-data
+    name: Epsilon-postgres-data
   keycloak-data:
-    name: fraudguard-keycloak-data
+    name: Epsilon-keycloak-data
   pgadmin-data:
-    name: fraudguard-pgadmin-data
+    name: Epsilon-pgadmin-data

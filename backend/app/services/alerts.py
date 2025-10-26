@@ -47,11 +47,23 @@ async def list_alerts(
     assigned_to: Optional[str] = None,
     customer_id: Optional[str] = None,
     limit: int = 100,
-    offset: int = 0
+    offset: int = 0,
+    current_user_id: Optional[uuid.UUID] = None,
+    current_user_role: Optional[str] = None
 ) -> List[Alert]:
-    """List alerts with filters"""
+    """
+    List alerts with filters and role-based access control.
+    - Analysts see only alerts assigned to them
+    - Admins and super_admins see all alerts
+    """
     query = db.query(Alert)
     
+    # Role-based filtering
+    if current_user_role == 'analyst' and current_user_id:
+        # Analysts only see alerts assigned to them
+        query = query.filter(Alert.assigned_to == str(current_user_id))
+    
+    # Additional filters
     if status:
         query = query.filter(Alert.status == status)
     if assigned_to:

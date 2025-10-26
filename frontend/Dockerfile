@@ -1,4 +1,4 @@
-# Frontend Dockerfile for FraudGuard
+# Frontend Dockerfile for Epsilon
 
 # Build stage
 FROM node:20-alpine AS builder

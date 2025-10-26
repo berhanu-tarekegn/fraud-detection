@@ -1,4 +1,4 @@
-# FraudGuard - Enterprise Fraud Detection & Case Management Platform
+# Epsilon - Enterprise Fraud Detection & Case Management Platform
 
 <div align="center">
 
@@ -38,9 +38,9 @@ A production-ready fraud detection and case management platform with real-time a
 
 ## 🎯 Overview
 
-FraudGuard is an enterprise-grade fraud detection and investigation platform designed for financial institutions, fintech companies, and e-commerce platforms. It provides end-to-end fraud management capabilities from alert generation through case resolution, with complete audit trails and comprehensive analytics.
+Epsilon is an enterprise-grade fraud detection and investigation platform designed for financial institutions, fintech companies, and e-commerce platforms. It provides end-to-end fraud management capabilities from alert generation through case resolution, with complete audit trails and comprehensive analytics.
 
-### What Makes FraudGuard Special?
+### What Makes Epsilon Special?
 
 - ✅ **Complete Workflow**: Alert → Case → Investigation → Resolution → Disposition
 - ✅ **Real-time Detection**: JSON-based rule engine with sub-second evaluation
@@ -226,7 +226,7 @@ FraudGuard is an enterprise-grade fraud detection and investigation platform des
 
 ```bash
 git clone <repository-url>
-cd fraudGuard-main
+cd Epsilon-main
 ```
 
 ### 2. Backend Setup
@@ -243,7 +243,7 @@ pip install -e .
 
 # Create .env file
 cat > .env << EOF
-DATABASE_URL=postgresql://postgres:password@localhost:5432/fraudguard
+DATABASE_URL=postgresql://postgres:password@localhost:5432/Epsilon
 API_KEY=dev-key-change-me
 SECRET_KEY=your-secret-key-change-me
 ENVIRONMENT=development
@@ -303,11 +303,11 @@ Navigate to `http://localhost:5173/auth` and login with:
 
 ```bash
 # Create PostgreSQL database
-createdb fraudguard
+createdb Epsilon
 
 # Or using psql
 psql -U postgres
-CREATE DATABASE fraudguard;
+CREATE DATABASE Epsilon;
 \q
 ```
 
@@ -344,14 +344,14 @@ Create `backend/.env`:
 
 ```env
 # Database
-DATABASE_URL=postgresql://user:password@localhost:5432/fraudguard
+DATABASE_URL=postgresql://user:password@localhost:5432/Epsilon
 
 # Security
 API_KEY=your-api-key-here
 SECRET_KEY=your-secret-key-here
 
 # Application
-APP_NAME=FraudGuard
+APP_NAME=Epsilon
 API_PREFIX=/api
 ENVIRONMENT=development
 
@@ -618,7 +618,7 @@ npm run type-check
 
 ```bash
 # Connect to database
-psql -U postgres fraudguard
+psql -U postgres Epsilon
 
 # View tables
 \dt
@@ -661,11 +661,11 @@ SELECT * FROM cases WHERE status = 'open';
 ### Environment Variables (Production)
 
 ```env
-DATABASE_URL=postgresql://user:pass@prod-db:5432/fraudguard
+DATABASE_URL=postgresql://user:pass@prod-db:5432/Epsilon
 API_KEY=<strong-random-key>
 SECRET_KEY=<strong-random-secret>
 ENVIRONMENT=production
-ALLOWED_ORIGINS=https://fraudguard.example.com
+ALLOWED_ORIGINS=https://Epsilon.example.com
 LOG_LEVEL=WARNING
 ```
 
@@ -694,7 +694,7 @@ CMD ["npm", "run", "preview"]
 ```nginx
 server {
     listen 80;
-    server_name fraudguard.example.com;
+    server_name Epsilon.example.com;
 
     location /api {
         proxy_pass http://backend:8000;
@@ -714,7 +714,7 @@ server {
 ## 📁 Project Structure
 
 ```
-fraudGuard-main/
+Epsilon-main/
 ├── backend/                    # FastAPI Backend
 │   ├── alembic/               # Database migrations
 │   │   └── versions/          # Migration files
@@ -816,14 +816,14 @@ fraudGuard-main/
 
 This project is proprietary software. All rights reserved.
 
-© 2025 FraudGuard. Unauthorized copying, distribution, or modification is prohibited.
+© 2025 Epsilon. Unauthorized copying, distribution, or modification is prohibited.
 
 ---
 
 ## 🆘 Support
 
 For support, please contact:
-- **Email**: support@fraudguard.com
+- **Email**: support@Epsilon.com
 - **Documentation**: See `/docs` folder
 - **Issues**: GitHub Issues (if applicable)
 
@@ -872,6 +872,6 @@ Built with:
 
 **Made with ❤️ for fraud fighters worldwide**
 
-[⬆ Back to Top](#fraudguard---enterprise-fraud-detection--case-management-platform)
+[⬆ Back to Top](#Epsilon---enterprise-fraud-detection--case-management-platform)
 
 </div>

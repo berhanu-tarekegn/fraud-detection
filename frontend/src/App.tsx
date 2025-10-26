@@ -13,6 +13,7 @@ import CustomRules from "./pages/CustomRules";
 import Evaluate from "./pages/Evaluate";
 import Alerts from "./pages/Alerts";
 import Cases from "./pages/Cases";
+import MLModels from "./pages/MLModels";
 import Dispositions from "./pages/Dispositions";
 import Watchlists from "./pages/Watchlists";
 import Investigation from "./pages/Investigation";
@@ -57,6 +58,7 @@ const AppRoutes = () => {
         <Route path="evaluate" element={<Evaluate />} />
         <Route path="alerts" element={<Alerts />} />
         <Route path="cases" element={<Cases />} />
+        <Route path="ml-models" element={<MLModels />} />
         {/* <Route path="dispositions" element={<Dispositions />} /> */}
         {/* <Route path="watchlists" element={<Watchlists />} /> */}
         {/* <Route path="investigation" element={<Investigation />} /> */}

@@ -91,6 +91,10 @@ async def proxy_to_service(
     request_id = getattr(request.state, "request_id", None)
     tenant_id = getattr(request.state, "tenant_id", None)
     
+    # Prepend /api to path for orchestrator service (backend uses /api prefix)
+    if service_name == "orchestrator" and not path.startswith("/api"):
+        path = f"/api/{path}" if not path.startswith("/") else f"/api{path}"
+    
     # Forward headers (excluding host and connection headers)
     forward_headers = {}
     excluded_headers = {"host", "connection", "content-length", "transfer-encoding"}

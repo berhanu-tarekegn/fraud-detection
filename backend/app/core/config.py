@@ -51,19 +51,22 @@ class Settings(BaseSettings):
 
     @property
     def keycloak_issuer(self) -> str:
-        """Keycloak issuer URL."""
+        """Return Keycloak issuer URL."""
         return f"{self.KEYCLOAK_URL.rstrip('/')}/realms/{self.KEYCLOAK_REALM}"
 
     @property
     def keycloak_token_endpoint(self) -> str:
+        """Return token endpoint."""
         return f"{self.keycloak_issuer}/protocol/openid-connect/token"
 
     @property
     def keycloak_jwks_uri(self) -> str:
+        """Return JWKS URI."""
         return f"{self.keycloak_issuer}/protocol/openid-connect/certs"
 
     @property
     def keycloak_userinfo_endpoint(self) -> str:
+        """Return userinfo endpoint."""
         return f"{self.keycloak_issuer}/protocol/openid-connect/userinfo"
 
 

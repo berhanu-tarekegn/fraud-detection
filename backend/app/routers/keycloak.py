@@ -1,14 +1,14 @@
-"""Keycloak management endpoints (admin only)."""
+"""Keycloak management endpoints exposed via backend."""
 from typing import Any, Dict, List, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from pydantic import BaseModel, EmailStr, Field
 
+from app.core.errors import KeycloakIntegrationError
 from app.core.security import require_role
 from app.services.keycloak_client import KeycloakClient
-from app.core.errors import KeycloakIntegrationError
 
-router = APIRouter(prefix="/keycloak", tags=["keycloak"])
+router = APIRouter(prefix="/keycloak", tags=["Keycloak Admin"])
 
 
 class UserCreate(BaseModel):
@@ -36,45 +36,58 @@ class UserUpdate(BaseModel):
         populate_by_name = True
 
 
-AdminOnly = Depends(require_role("super_admin", "admin"))
-
-
-def get_client() -> KeycloakClient:
+def get_keycloak_client() -> KeycloakClient:
     return KeycloakClient()
 
 
-@router.get("/users", dependencies=[AdminOnly])
+AdminDependency = Depends(require_role("super_admin", "admin"))
+
+
+@router.get("/users", dependencies=[AdminDependency])
 async def list_users(
     max_results: int = Query(100, ge=1, le=1000),
     first: int = Query(0, ge=0),
-    client: KeycloakClient = Depends(get_client),
+    keycloak: KeycloakClient = Depends(get_keycloak_client),
 ) -> List[Dict[str, Any]]:
+    """Return paginated users."""
     try:
-        return await client.get_users(max_results=max_results, first=first)
+        return await keycloak.get_users(max_results=max_results, first=first)
     except KeycloakIntegrationError as exc:
         raise HTTPException(status_code=exc.status_code, detail=exc.detail)
 
 
-@router.get("/users/by-role/{role}", dependencies=[AdminOnly])
-async def users_by_role(role: str, client: KeycloakClient = Depends(get_client)) -> List[Dict[str, Any]]:
+@router.get("/users/by-role/{role}", dependencies=[AdminDependency])
+async def list_users_by_role(
+    role: str,
+    keycloak: KeycloakClient = Depends(get_keycloak_client),
+) -> List[Dict[str, Any]]:
+    """Return users with the specified role."""
     try:
-        return await client.get_users_by_role(role_name=role)
+        return await keycloak.get_users_by_role(role_name=role)
     except KeycloakIntegrationError as exc:
         raise HTTPException(status_code=exc.status_code, detail=exc.detail)
 
 
-@router.get("/users/{user_id}", dependencies=[AdminOnly])
-async def get_user(user_id: str, client: KeycloakClient = Depends(get_client)) -> Dict[str, Any]:
+@router.get("/users/{user_id}", dependencies=[AdminDependency])
+async def get_user(
+    user_id: str,
+    keycloak: KeycloakClient = Depends(get_keycloak_client),
+) -> Dict[str, Any]:
+    """Return a single user."""
     try:
-        return await client.get_user(user_id)
+        return await keycloak.get_user(user_id)
     except KeycloakIntegrationError as exc:
         raise HTTPException(status_code=exc.status_code, detail=exc.detail)
 
 
-@router.post("/users", status_code=status.HTTP_201_CREATED, dependencies=[AdminOnly])
-async def create_user(payload: UserCreate, client: KeycloakClient = Depends(get_client)) -> Dict[str, Any]:
+@router.post("/users", status_code=status.HTTP_201_CREATED, dependencies=[AdminDependency])
+async def create_user(
+    payload: UserCreate,
+    keycloak: KeycloakClient = Depends(get_keycloak_client),
+) -> Dict[str, Any]:
+    """Create a new Keycloak user."""
     try:
-        return await client.create_user(
+        return await keycloak.create_user(
             username=payload.username,
             email=payload.email,
             first_name=payload.first_name,
@@ -88,8 +101,13 @@ async def create_user(payload: UserCreate, client: KeycloakClient = Depends(get_
         raise HTTPException(status_code=exc.status_code, detail=exc.detail)
 
 
-@router.put("/users/{user_id}", dependencies=[AdminOnly])
-async def update_user(user_id: str, payload: UserUpdate, client: KeycloakClient = Depends(get_client)) -> Dict[str, Any]:
+@router.put("/users/{user_id}", dependencies=[AdminDependency])
+async def update_user(
+    user_id: str,
+    payload: UserUpdate,
+    keycloak: KeycloakClient = Depends(get_keycloak_client),
+) -> Dict[str, Any]:
+    """Update an existing Keycloak user."""
     update_payload: Dict[str, Any] = {}
     if payload.email is not None:
         update_payload["email"] = payload.email
@@ -103,14 +121,18 @@ async def update_user(user_id: str, payload: UserUpdate, client: KeycloakClient 
         update_payload["roles"] = payload.roles
 
     try:
-        return await client.update_user(user_id, **update_payload)
+        return await keycloak.update_user(user_id, **update_payload)
     except KeycloakIntegrationError as exc:
         raise HTTPException(status_code=exc.status_code, detail=exc.detail)
 
 
-@router.delete("/users/{user_id}", status_code=status.HTTP_204_NO_CONTENT, dependencies=[AdminOnly])
-async def delete_user(user_id: str, client: KeycloakClient = Depends(get_client)) -> None:
+@router.delete("/users/{user_id}", status_code=status.HTTP_204_NO_CONTENT, dependencies=[AdminDependency])
+async def delete_user(
+    user_id: str,
+    keycloak: KeycloakClient = Depends(get_keycloak_client),
+) -> None:
+    """Delete a Keycloak user."""
     try:
-        await client.delete_user(user_id)
+        await keycloak.delete_user(user_id)
     except KeycloakIntegrationError as exc:
         raise HTTPException(status_code=exc.status_code, detail=exc.detail)

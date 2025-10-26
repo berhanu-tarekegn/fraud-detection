@@ -6,6 +6,7 @@ from sqlalchemy.orm import Session
 
 from app.db.session import get_db
 from app.core.security import get_current_user, require_role
+from app.models.user import User
 from app.schemas.case import (
     CaseCreate, CaseResponse, CaseUpdate, CaseListItem,
     CaseNoteCreate, CaseResolve, CaseActivityResponse,
@@ -44,9 +45,26 @@ async def list_cases_endpoint(
     db: Session = Depends(get_db),
     user: Dict[str, Any] = Depends(get_current_user)
 ):
-    """List cases with filters"""
+    """
+    List cases with filters and role-based access control.
+    - Analysts see only cases assigned to them
+    - Admins see all cases
+    """
     try:
-        cases = await list_cases(db, status_filter, assigned_to, customer_id, limit, offset)
+        # Extract user_id and role from current user
+        current_user_id = user.get("user_id")
+        current_user_role = user.get("role")
+        
+        cases = await list_cases(
+            db, 
+            status_filter, 
+            assigned_to, 
+            customer_id, 
+            limit, 
+            offset,
+            current_user_id=current_user_id,
+            current_user_role=current_user_role
+        )
         return [CaseListItem(
             case_id=c.case_id,
             case_number=c.case_number,
@@ -99,8 +117,18 @@ async def assign_case_endpoint(
 ):
     """Assign case to user"""
     try:
+        # Validate that assigned user exists in backend
+        assigned_user = db.query(User).filter(User.user_id == request.assigned_to).first()
+        if not assigned_user:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND, 
+                detail=f"User with ID {request.assigned_to} not found in system"
+            )
+        
         case = await assign_case(db, case_id, request.assigned_to, request.assigned_by)
         return case
+    except HTTPException:
+        raise
     except ValueError as e:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(e))
 

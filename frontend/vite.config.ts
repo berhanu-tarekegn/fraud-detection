@@ -12,7 +12,7 @@ export default defineConfig(({ mode }) => ({
       '/api': {
         target: 'http://localhost:8000',
         changeOrigin: true,
-        rewrite: (path) => path
+        rewrite: (path) => path // Keep /api prefix for backend API
       }
     }
   },

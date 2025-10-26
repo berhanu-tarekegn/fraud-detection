@@ -30,8 +30,7 @@ def _create_customer_tables():
         sa.Column("NID", sa.String(length=50), nullable=True, unique=True),
         sa.Column("loan_product_id", sa.String(length=50), nullable=True),
         sa.Column("phone", sa.String(length=20), nullable=True),
-        sa.Column("tin_number", sa.String(length=50),
-                  nullable=True, unique=True),
+        sa.Column("tin_number", sa.String(length=50), nullable=True, unique=True),
     )
 
     op.create_table(
@@ -44,8 +43,7 @@ def _create_customer_tables():
         sa.Column("current_capital", sa.Float(), nullable=True),
         sa.Column("customer_id", sa.String(length=50), nullable=False),
         sa.Column("initial_capital", sa.Float(), nullable=True),
-        sa.Column("license_number", sa.String(
-            length=50), nullable=True, unique=True),
+        sa.Column("license_number", sa.String(length=50), nullable=True, unique=True),
         sa.Column("tin", sa.String(length=50), nullable=True),
         sa.ForeignKeyConstraint(["customer_id"], ["Customer.id"]),
     )
@@ -188,16 +186,11 @@ def _seed_customer_tables():
 
     random.seed(42)
     genders = ["Male", "Female"]
-    first_names = ["Abebe", "Kebede", "Lulit", "Selam",
-                   "Marta", "Henok", "Blen", "Sisay", "Yonas", "Hana"]
-    last_names = ["Bekele", "Tadesse", "Haile", "Gebremedhin",
-                  "Abate", "Degu", "Merga", "Kidane", "Endale", "Fekadu"]
-    cities = ["Addis Ababa", "Dire Dawa", "Mekele",
-              "Gondar", "Bahir Dar", "Hawassa", "Jimma", "Adama"]
-    regions = ["Addis Ababa", "Oromia", "Amhara",
-               "Tigray", "SNNPR", "Somali", "Afar"]
-    subcities = ["Bole", "Kirkos", "Arada",
-                 "Lideta", "Yeka", "Gulele", "Nifas Silk"]
+    first_names = ["Abebe", "Kebede", "Lulit", "Selam", "Marta", "Henok", "Blen", "Sisay", "Yonas", "Hana"]
+    last_names = ["Bekele", "Tadesse", "Haile", "Gebremedhin", "Abate", "Degu", "Merga", "Kidane", "Endale", "Fekadu"]
+    cities = ["Addis Ababa", "Dire Dawa", "Mekele", "Gondar", "Bahir Dar", "Hawassa", "Jimma", "Adama"]
+    regions = ["Addis Ababa", "Oromia", "Amhara", "Tigray", "SNNPR", "Somali", "Afar"]
+    subcities = ["Bole", "Kirkos", "Arada", "Lideta", "Yeka", "Gulele", "Nifas Silk"]
     woredas = [f"Woreda {i}" for i in range(1, 15)]
     loan_statuses = ["active", "pending", "approved", "closed"]
     loan_products = ["PL-001", "PL-002", "PL-003", "PL-004"]
@@ -268,8 +261,7 @@ def _seed_customer_tables():
             approval_date = now - timedelta(days=random.randint(60, 600))
             duration_months = random.choice([12, 18, 24, 36])
             disbursement_date = approval_date + timedelta(days=7)
-            maturity_date = disbursement_date + \
-                timedelta(days=duration_months * 30)
+            maturity_date = disbursement_date + timedelta(days=duration_months * 30)
             principal = random.randint(50_000, 500_000)
             approved_amount = principal * random.uniform(1.0, 1.2)
             monthly = approved_amount / duration_months

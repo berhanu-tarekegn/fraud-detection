@@ -285,6 +285,11 @@ export const getCaseNotes = async (caseId: string) => {
   return fetchWithAuth(`/cases/${caseId}/notes`);
 };
 
+// Users
+export const getAnalysts = async () => {
+  return fetchWithAuth('/users/analysts');
+};
+
 // Watchlist
 export const getWatchlists = async (params?: Record<string, any>) => {
   const query = params ? '?' + new URLSearchParams(params).toString() : '';
@@ -354,6 +359,24 @@ export const getTopRules = async (days: number = 7, limit: number = 10) => {
 // Users
 export const getUsers = async () => {
   return fetchWithAuth('/keycloak/users');
+};
+
+export const registerAnalyst = async (data: {
+  username: string;
+  email: string;
+  first_name: string;
+  last_name: string;
+  password: string;
+  role?: string;
+  team?: string;
+}) => {
+  return fetchWithAuth('/admin/register-analyst', {
+    method: 'POST',
+    body: JSON.stringify({
+      ...data,
+      role: data.role || 'analyst',
+    }),
+  });
 };
 
 export const createUser = async (data: any) => {

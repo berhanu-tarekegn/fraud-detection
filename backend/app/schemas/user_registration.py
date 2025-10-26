@@ -1,10 +1,10 @@
-"""Schemas for admin/user registration flows."""
+"""Schemas for Keycloak-backed user registration flows."""
 from typing import Optional, Literal
 from pydantic import BaseModel, Field, EmailStr, ConfigDict
 
 
 class AnalystRegistrationRequest(BaseModel):
-    """Request payload for admin-driven analyst creation."""
+    """Request payload for analyst registration via admin."""
 
     model_config = ConfigDict(
         json_schema_extra={
@@ -30,7 +30,7 @@ class AnalystRegistrationRequest(BaseModel):
 
 
 class UserRegistrationRequest(BaseModel):
-    """Self-service registration request."""
+    """Extended registration payload (reserved for future use)."""
 
     model_config = ConfigDict(
         json_schema_extra={
@@ -41,7 +41,7 @@ class UserRegistrationRequest(BaseModel):
                 "last_name": "Doe",
                 "password": "SecurePassword123!",
                 "tenant_id": "tenant-001",
-                "phone_number": "+251900000000",
+                "phone_number": "+1234567890",
             }
         }
     )
@@ -61,6 +61,21 @@ class UserRegistrationRequest(BaseModel):
 
 
 class UserRegistrationResponse(BaseModel):
+    """Registration response envelope."""
+
+    model_config = ConfigDict(
+        json_schema_extra={
+            "example": {
+                "status": "success",
+                "message": "User registered successfully",
+                "user_id": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
+                "username": "john.doe",
+                "email": "john.doe@example.com",
+                "tenant_id": "tenant-001",
+            }
+        }
+    )
+
     status: str
     message: str
     user_id: Optional[str] = None

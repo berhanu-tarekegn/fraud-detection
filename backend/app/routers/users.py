@@ -6,7 +6,7 @@ from sqlalchemy.orm import Session
 
 from app.db.session import get_db
 from app.core.security import get_current_user, require_role
-from app.schemas.user import UserCreate, UserResponse, UserUpdate, UserLogin, LoginResponse, UserSyncRequest
+from app.schemas.user import UserCreate, UserResponse, UserUpdate, UserLogin, LoginResponse, UserSyncRequest, AnalystListItem
 from app.services.users import create_user, authenticate_user, list_users, get_user, update_user, sync_user_from_keycloak
 
 router = APIRouter(prefix="/users", tags=["users"])
@@ -84,6 +84,30 @@ async def list_users_endpoint(
         ) for u in users]
     except Exception as e:
         raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=str(e))
+
+
+@router.get("/analysts", response_model=List[AnalystListItem])
+async def get_analysts_endpoint(
+    db: Session = Depends(get_db),
+    user: Dict[str, Any] = Depends(get_current_user)
+):
+    """
+    Get list of active analysts for case assignment.
+    Returns analysts with role='analyst' and is_active=true
+    """
+    from app.models.user import User
+    
+    analysts = db.query(User).filter(
+        User.role == 'analyst',
+        User.is_active == True
+    ).order_by(User.full_name).all()
+    
+    return [AnalystListItem(
+        user_id=analyst.user_id,
+        full_name=analyst.full_name,
+        email=analyst.email,
+        team=analyst.team
+    ) for analyst in analysts]
 
 
 @router.get("/{user_id}", response_model=UserResponse)

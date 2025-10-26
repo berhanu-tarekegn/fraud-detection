@@ -1,8 +1,7 @@
 """ML API endpoints for fraud detection models."""
 import os
 import logging
-from typing import Dict, Any
-
+from typing import List, Optional, Dict, Any
 from fastapi import APIRouter, Depends, HTTPException, status, UploadFile, File
 
 from app.core.security import get_current_user
@@ -25,49 +24,73 @@ router = APIRouter(prefix="/ml", tags=["machine-learning"])
 @router.post("/upload-data", response_model=dict)
 async def upload_training_data(
     file: UploadFile = File(...),
-    user: Dict[str, Any] = Depends(get_current_user),
+    user: Dict[str, Any] = Depends(get_current_user)
 ):
     try:
         upload_dir = "backend/data"
         os.makedirs(upload_dir, exist_ok=True)
+
+        # Save uploaded file
         file_path = os.path.join(upload_dir, file.filename)
-        with open(file_path, "wb") as destination:
-            destination.write(await file.read())
+        with open(file_path, "wb") as f:
+            content = await file.read()
+            f.write(content)
+
+        # Load data into service
         data_info = ml_service.load_data(file_path)
-        return {"message": "Data uploaded successfully", "file_path": file_path, "data_info": data_info}
-    except Exception as exc:
-        logger.error("Error uploading data: %s", exc)
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc))
+
+        return {
+            "message": "Data uploaded successfully",
+            "file_path": file_path,
+            "data_info": data_info
+        }
+
+    except Exception as e:
+        logger.error(f"Error uploading data: {str(e)}")
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f"Error uploading data: {str(e)}"
+        )
 
 
 @router.post("/train-model", response_model=ModelMetrics)
 async def train_model(
     model_name: str,
     imbalance_method: str = "smote",
-    user: Dict[str, Any] = Depends(get_current_user),
+    user: Dict[str, Any] = Depends(get_current_user)
 ):
     try:
         if ml_service.X_train is None:
-            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="No data loaded. Upload data first.")
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="No data loaded. Please upload data first."
+            )
+
         metrics = ml_service.train_and_evaluate(model_name, imbalance_method)
         return ModelMetrics(**metrics)
-    except HTTPException:
-        raise
-    except Exception as exc:
-        logger.error("Error training model: %s", exc)
-        raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=str(exc))
+
+    except Exception as e:
+        logger.error(f"Error training model: {str(e)}")
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"Error training model: {str(e)}"
+        )
 
 
 @router.post("/compare-models", response_model=ModelComparisonResponse)
 async def compare_models(
     request: ModelComparisonRequest,
-    user: Dict[str, Any] = Depends(get_current_user),
+    user: Dict[str, Any] = Depends(get_current_user)
 ):
     try:
         if ml_service.X_train is None:
-            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="No data loaded. Upload data first.")
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="No data loaded. Please upload data first."
+            )
 
         results = []
+
         for model_name in request.models:
             for method in request.imbalance_methods:
                 try:
@@ -138,7 +161,8 @@ async def get_available_models(user: Dict[str, Any] = Depends(get_current_user))
         for model in models:
             trained_methods = []
             for method in model["imbalance_methods"]:
-                model_path = ml_service.models_dir / f"{model['name']}_{method}.joblib"
+                model_path = ml_service.models_dir / \
+                    f"{model['name']}_{method}.joblib"
                 if model_path.exists():
                     trained_methods.append(method)
             model["imbalance_methods"] = trained_methods

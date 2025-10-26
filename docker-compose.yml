@@ -139,7 +139,6 @@ services:
       retries: 3
       start_period: 60s
 
-
   # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
   # Frontend - React Application
   # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -148,7 +147,7 @@ services:
       context: ./frontend
       dockerfile: Dockerfile
       args:
-        # Frontend calls backend API directly
+        # Frontend will call backend API directly
         VITE_API_URL: http://localhost:${BACKEND_PORT:-8000}/api
     container_name: fraudguard-frontend
     restart: unless-stopped

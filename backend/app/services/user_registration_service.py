@@ -1,23 +1,36 @@
-"""Self-service registration workflow."""
+"""Self-service user registration backed by Keycloak."""
 from __future__ import annotations
 
-import uuid
 import logging
+import uuid
+from typing import Optional
+
 from sqlalchemy.orm import Session
 
 from app.schemas.user import UserSyncRequest
-from app.schemas.user_registration import UserRegistrationRequest, UserRegistrationResponse
+from app.schemas.user_registration import (
+    UserRegistrationRequest,
+    UserRegistrationResponse,
+)
 from app.services.keycloak_client import KeycloakClient
 from app.services.users import sync_user_from_keycloak
+from app.core.errors import KeycloakIntegrationError
 
 logger = logging.getLogger(__name__)
 
 
 class UserRegistrationService:
-    def __init__(self, keycloak_client: KeycloakClient | None = None) -> None:
+    """Handles public registration flow (Keycloak + backend sync)."""
+
+    def __init__(self, keycloak_client: Optional[KeycloakClient] = None) -> None:
         self.keycloak = keycloak_client or KeycloakClient()
 
-    async def register_user(self, *, db: Session, request: UserRegistrationRequest) -> UserRegistrationResponse:
+    async def register_user(
+        self,
+        *,
+        db: Session,
+        request: UserRegistrationRequest,
+    ) -> UserRegistrationResponse:
         tenant_id = request.tenant_id or f"tenant-{uuid.uuid4().hex[:8]}"
 
         try:
@@ -31,11 +44,11 @@ class UserRegistrationService:
                 roles=["analyst"],
                 enabled=True,
             )
-        except Exception as exc:
-            logger.warning("Keycloak registration failed: %s", exc)
+        except KeycloakIntegrationError as exc:
+            logger.warning("User registration rejected: %s", exc.detail)
             return UserRegistrationResponse(
                 status="error",
-                message=str(exc),
+                message=exc.detail or exc.args[0],
                 username=request.username,
                 email=request.email,
             )

@@ -31,6 +31,23 @@ from app.routers import (
     users,
     watchlists,
 )
+from app.routers import (
+    rules,
+    evaluate,
+    providers,
+    alerts,
+    cases,
+    dispositions,
+    watchlists,
+    users,
+    investigation,
+    metrics,
+    ml,
+    auth,
+    keycloak,
+    admin,
+    registration,
+)
 from app.schemas.common import HealthResponse
 
 # Setup logging
@@ -151,7 +168,6 @@ app.include_router(auth.router, prefix=settings.API_PREFIX)
 app.include_router(keycloak.router, prefix=settings.API_PREFIX)
 app.include_router(admin.router, prefix=settings.API_PREFIX)
 app.include_router(registration.router, prefix=settings.API_PREFIX)
-app.include_router(chatbot.router, prefix=settings.API_PREFIX)
 app.include_router(chatbot.router, prefix=settings.API_PREFIX)
 
 

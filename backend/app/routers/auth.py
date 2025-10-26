@@ -31,6 +31,7 @@ def _build_login_payload(request: LoginRequest) -> dict:
 
 @router.post("/login", response_model=TokenResponse)
 async def login(request: LoginRequest) -> TokenResponse:
+    """Authenticate against Keycloak and return the OAuth tokens."""
     data = _build_login_payload(request)
 
     try:
@@ -74,6 +75,7 @@ async def login(request: LoginRequest) -> TokenResponse:
 
 @router.post("/token", response_model=TokenResponse)
 async def refresh_token(request: RefreshTokenRequest) -> TokenResponse:
+    """Refresh an existing access token."""
     client_id = request.client_id or settings.KEYCLOAK_CLIENT_ID
     data = {
         "grant_type": "refresh_token",
@@ -115,6 +117,7 @@ async def refresh_token(request: RefreshTokenRequest) -> TokenResponse:
 
 @router.post("/logout", status_code=status.HTTP_204_NO_CONTENT)
 async def logout(refresh_token: str) -> None:
+    """Revoke a refresh token in Keycloak."""
     logout_endpoint = f"{settings.keycloak_issuer}/protocol/openid-connect/logout"
     data = {
         "client_id": settings.KEYCLOAK_CLIENT_ID,

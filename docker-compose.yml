@@ -1,5 +1,3 @@
-version: '3.8'
-
 services:
   # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
   # PostgreSQL Database - Shared by Backend and Keycloak
@@ -25,7 +23,8 @@ services:
       timeout: 5s
       retries: 5
       start_period: 10s
-
+  
+ 
   # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
   # Keycloak - Identity and Access Management
   # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -208,3 +207,4 @@ volumes:
     name: fraudguard-postgres-data
   keycloak-data:
     name: fraudguard-keycloak-data
+  

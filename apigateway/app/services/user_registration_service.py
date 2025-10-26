@@ -10,6 +10,7 @@ from app.schemas.user_registration import UserRegistrationRequest, UserRegistrat
 from app.schemas.decision_request import DecisionRequest
 from app.adapters.orchestrator_client import OrchestratorClient
 from app.adapters.keycloak_client import KeycloakClient
+from app.adapters.backend_client import BackendClient
 from app.core.exceptions import GatewayException
 
 
@@ -23,6 +24,7 @@ class UserRegistrationService:
         self,
         orchestrator_client: Optional[OrchestratorClient] = None,
         keycloak_client: Optional[KeycloakClient] = None,
+        backend_client: Optional[BackendClient] = None,
     ):
         """
         Initialize user registration service.
@@ -30,9 +32,11 @@ class UserRegistrationService:
         Args:
             orchestrator_client: Orchestrator client instance
             keycloak_client: Keycloak client instance
+            backend_client: Backend client instance
         """
         self.orchestrator = orchestrator_client or OrchestratorClient()
         self.keycloak = keycloak_client or KeycloakClient()
+        self.backend = backend_client or BackendClient()
     
     async def register_user(
         self,
@@ -189,6 +193,23 @@ class UserRegistrationService:
                     "risk_score": risk_score,
                 }
             )
+            
+            # Step 5: Sync user to backend database
+            try:
+                await self.backend.sync_user({
+                    "keycloak_id": keycloak_user["user_id"],
+                    "username": registration_request.username,
+                    "email": registration_request.email,
+                    "first_name": registration_request.first_name,
+                    "last_name": registration_request.last_name,
+                    "role": default_roles[0],  # "analyst"
+                    "tenant_id": tenant_id,
+                    "enabled": True,
+                })
+                logger.info("User synced to backend database")
+            except Exception as e:
+                logger.error(f"Failed to sync user to backend: {str(e)}")
+                # Don't fail registration if backend sync fails - user exists in Keycloak
             
             return UserRegistrationResponse(
                 status="success",

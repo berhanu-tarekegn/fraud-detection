@@ -8,7 +8,7 @@ from sqlalchemy.orm import Session
 from datetime import datetime
 
 from app.models.user import User, UserActivity
-from app.schemas.user import UserCreate, UserUpdate
+from app.schemas.user import UserCreate, UserUpdate, UserSyncRequest
 
 logger = logging.getLogger(__name__)
 
@@ -144,4 +144,62 @@ async def log_activity(
     db.refresh(activity)
     
     return activity
+
+
+async def sync_user_from_keycloak(db: Session, sync_data: UserSyncRequest) -> User:
+    """
+    Sync user from Keycloak to backend database.
+    Creates new user or updates existing user.
+    Called by API Gateway after creating user in Keycloak.
+    """
+    # Check if user already exists by keycloak_id or email
+    existing_user = db.query(User).filter(
+        (User.keycloak_id == sync_data.keycloak_id) | 
+        (User.email == sync_data.email)
+    ).first()
+    
+    full_name = f"{sync_data.first_name} {sync_data.last_name}"
+    
+    if existing_user:
+        # Update existing user
+        existing_user.keycloak_id = sync_data.keycloak_id
+        existing_user.username = sync_data.username
+        existing_user.email = sync_data.email
+        existing_user.full_name = full_name
+        existing_user.role = sync_data.role
+        existing_user.is_active = sync_data.enabled
+        existing_user.updated_at = datetime.utcnow()
+        
+        db.commit()
+        db.refresh(existing_user)
+        
+        logger.info(
+            "User updated from Keycloak sync",
+            extra={"user_id": str(existing_user.user_id), "keycloak_id": sync_data.keycloak_id}
+        )
+        
+        return existing_user
+    
+    # Create new user
+    user = User(
+        keycloak_id=sync_data.keycloak_id,
+        username=sync_data.username,
+        email=sync_data.email,
+        full_name=full_name,
+        role=sync_data.role,
+        password_hash="KEYCLOAK_MANAGED",  # Password managed by Keycloak
+        is_active=sync_data.enabled,
+        api_key=generate_api_key()  # Generate API key for backend access
+    )
+    
+    db.add(user)
+    db.commit()
+    db.refresh(user)
+    
+    logger.info(
+        "User created from Keycloak sync",
+        extra={"user_id": str(user.user_id), "keycloak_id": sync_data.keycloak_id, "email": sync_data.email}
+    )
+    
+    return user
 

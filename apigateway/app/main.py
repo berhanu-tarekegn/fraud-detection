@@ -13,7 +13,7 @@ from app.core.exceptions import GatewayException, gateway_exception_handler
 from app.middleware.request_id import RequestIDMiddleware
 from app.middleware.auth_middleware import AuthMiddleware
 from app.middleware.tenant_middleware import TenantMiddleware
-from app.routers.v1 import health, users, proxy, services
+from app.routers.v1 import health, users, proxy, services, admin
 
 logger = get_logger()
 
@@ -78,6 +78,7 @@ app.add_exception_handler(GatewayException, gateway_exception_handler)
 # Include routers
 app.include_router(health.router)
 app.include_router(users.router)
+app.include_router(admin.router)
 app.include_router(services.router)
 app.include_router(proxy.router)  # Proxy router should be last (catch-all)
 

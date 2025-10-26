@@ -7,12 +7,25 @@ from pydantic import BaseModel, EmailStr
 
 class UserCreate(BaseModel):
     """Create user"""
+    keycloak_id: Optional[str] = None
     username: str
     email: EmailStr
     full_name: str
     password: str
     role: str = "analyst"
     team: Optional[str] = None
+
+
+class UserSyncRequest(BaseModel):
+    """Sync user from Keycloak to backend database"""
+    keycloak_id: str
+    username: str
+    email: EmailStr
+    first_name: str
+    last_name: str
+    role: str = "analyst"
+    tenant_id: Optional[str] = None
+    enabled: bool = True
 
 
 class UserLogin(BaseModel):

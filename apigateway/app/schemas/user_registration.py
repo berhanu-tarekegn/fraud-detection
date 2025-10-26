@@ -2,7 +2,66 @@
 Pydantic schemas for user registration.
 """
 from pydantic import BaseModel, Field, EmailStr, ConfigDict
-from typing import Optional
+from typing import Optional, Literal
+
+
+class AnalystRegistrationRequest(BaseModel):
+    """Request schema for analyst registration by admin."""
+    
+    model_config = ConfigDict(
+        json_schema_extra={
+            "example": {
+                "username": "jane.analyst",
+                "email": "jane.analyst@fraud.com",
+                "first_name": "Jane",
+                "last_name": "Analyst",
+                "password": "SecurePass123!",
+                "role": "analyst",
+                "team": "Fraud Investigation"
+            }
+        }
+    )
+    
+    # User credentials
+    username: str = Field(
+        ...,
+        min_length=3,
+        max_length=50,
+        description="Unique username"
+    )
+    email: EmailStr = Field(
+        ...,
+        description="Email address"
+    )
+    password: str = Field(
+        ...,
+        min_length=8,
+        description="User password (min 8 characters)"
+    )
+    
+    # Personal information
+    first_name: str = Field(
+        ...,
+        min_length=1,
+        max_length=100,
+        description="First name"
+    )
+    last_name: str = Field(
+        ...,
+        min_length=1,
+        max_length=100,
+        description="Last name"
+    )
+    
+    # Role and team
+    role: Literal["analyst", "senior_analyst", "manager"] = Field(
+        default="analyst",
+        description="User role"
+    )
+    team: Optional[str] = Field(
+        None,
+        description="Team assignment"
+    )
 
 
 class UserRegistrationRequest(BaseModel):

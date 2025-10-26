@@ -6,8 +6,8 @@ from sqlalchemy.orm import Session
 
 from app.db.session import get_db
 from app.core.security import verify_api_key
-from app.schemas.user import UserCreate, UserResponse, UserUpdate, UserLogin, LoginResponse
-from app.services.users import create_user, authenticate_user, list_users, get_user, update_user
+from app.schemas.user import UserCreate, UserResponse, UserUpdate, UserLogin, LoginResponse, UserSyncRequest
+from app.services.users import create_user, authenticate_user, list_users, get_user, update_user, sync_user_from_keycloak
 
 router = APIRouter(prefix="/users", tags=["users"])
 
@@ -133,4 +133,32 @@ async def update_user_endpoint(
         )
     except ValueError as e:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(e))
+
+
+@router.post("/sync", response_model=UserResponse, status_code=status.HTTP_201_CREATED)
+async def sync_user_from_keycloak_endpoint(
+    request: UserSyncRequest,
+    db: Session = Depends(get_db),
+    _: str = Depends(verify_api_key)
+):
+    """
+    Sync user from Keycloak to backend database.
+    Called by API Gateway after creating user in Keycloak.
+    Creates new user or updates existing user if already present.
+    """
+    try:
+        user = await sync_user_from_keycloak(db, request)
+        return UserResponse(
+            user_id=user.user_id,
+            username=user.username,
+            email=user.email,
+            full_name=user.full_name,
+            role=user.role,
+            team=user.team,
+            is_active=user.is_active,
+            last_login_at=user.last_login_at,
+            created_at=user.created_at
+        )
+    except Exception as e:
+        raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=str(e))
 

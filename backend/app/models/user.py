@@ -1,7 +1,7 @@
 """User management and RBAC models"""
 import uuid
 from datetime import datetime
-from sqlalchemy import Column, Text, Boolean, Integer, TIMESTAMP, ForeignKey, CheckConstraint
+from sqlalchemy import Column, String, Text, Boolean, Integer, TIMESTAMP, ForeignKey, CheckConstraint
 from sqlalchemy.dialects.postgresql import UUID, JSONB
 
 from app.db.base import Base
@@ -12,28 +12,18 @@ class User(Base):
     __tablename__ = "users"
 
     user_id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    keycloak_id = Column(String, unique=True, nullable=False, index=True)
     
-    username = Column(Text, unique=True, nullable=False, index=True)
+    # Minimal cached data for display purposes
     email = Column(Text, unique=True, nullable=False, index=True)
     full_name = Column(Text, nullable=False)
+    is_active = Column(Boolean, default=True)
     
-    password_hash = Column(Text, nullable=False)
-    api_key = Column(Text, unique=True, nullable=True, index=True)
+    # Backend-only
+    api_key = Column(Text, unique=True, nullable=True)
+    team = Column(Text, nullable=True)
     
-    role = Column(Text, nullable=False, default="analyst", index=True)
-    team = Column(Text, nullable=True, index=True)
-    permissions = Column(JSONB, nullable=True, default=list)
-    
-    is_active = Column(Boolean, default=True, index=True)
-    is_locked = Column(Boolean, default=False)
-    failed_login_attempts = Column(Integer, default=0)
-    
-    last_login_at = Column(TIMESTAMP, nullable=True)
-    last_login_ip = Column(Text, nullable=True)
-    
-    created_at = Column(TIMESTAMP, nullable=False, default=datetime.utcnow)
-    updated_at = Column(TIMESTAMP, nullable=False, default=datetime.utcnow, onupdate=datetime.utcnow)
-
+    synced_at = Column(TIMESTAMP, default=datetime.utcnow)
     __table_args__ = (
         CheckConstraint(
             "role IN ('analyst', 'senior_analyst', 'manager', 'admin', 'viewer')",

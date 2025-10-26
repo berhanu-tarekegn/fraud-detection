@@ -1,14 +1,122 @@
+import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { getUsers } from '@/lib/api';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { Users as UsersIcon } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from '@/components/ui/dialog';
+import { Trash2, Users as UsersIcon } from 'lucide-react';
+
+type DataManagementUser = {
+  username: string;
+  email: string;
+  firstName: string;
+  lastName: string;
+  password: string;
+  role: string;
+  team: string;
+};
+
+const dataManagementUsers: DataManagementUser[] = [
+  {
+    username: 'jane.analyst',
+    email: 'jane.analyst@fraud.com',
+    firstName: 'Jane',
+    lastName: 'Analyst',
+    password: 'SecurePass123!',
+    role: 'analyst',
+    team: 'Fraud Investigation',
+  },
+  {
+    username: 'mike.ops',
+    email: 'mike.ops@risklabs.io',
+    firstName: 'Michael',
+    lastName: 'Thompson',
+    password: 'OpsGuardian!@#',
+    role: 'ops_manager',
+    team: 'Operations Control',
+  },
+  {
+    username: 'sara.lead',
+    email: 'sara.lead@watchguard.ai',
+    firstName: 'Sara',
+    lastName: 'Leadbetter',
+    password: 'LeadSafe#2023',
+    role: 'team_lead',
+    team: 'High-Risk Review',
+  },
+  {
+    username: 'li.data',
+    email: 'li.data@insights.ai',
+    firstName: 'Li',
+    lastName: 'Zhang',
+    password: 'DataPulse987$',
+    role: 'data_scientist',
+    team: 'Behavioral Analytics',
+  },
+  {
+    username: 'omari.supervisor',
+    email: 'omari.supervisor@trustshield.io',
+    firstName: 'Omari',
+    lastName: 'Njoroge',
+    password: 'TrustAnchor42!',
+    role: 'supervisor',
+    team: 'Case Management',
+  },
+];
 
 export default function Users() {
   const { data: users, isLoading } = useQuery({
     queryKey: ['users'],
     queryFn: getUsers,
   });
+  const [isDialogOpen, setIsDialogOpen] = useState(false);
+  const [formData, setFormData] = useState<DataManagementUser>({
+    username: '',
+    email: '',
+    firstName: '',
+    lastName: '',
+    password: '',
+    role: '',
+    team: '',
+  });
+
+  const handleDialogChange = (open: boolean) => {
+    setIsDialogOpen(open);
+    if (!open) {
+      setFormData({
+        username: '',
+        email: '',
+        firstName: '',
+        lastName: '',
+        password: '',
+        role: '',
+        team: '',
+      });
+    }
+  };
+
+  const handleFormChange = (field: keyof DataManagementUser, value: string) => {
+    setFormData((prev) => ({ ...prev, [field]: value }));
+  };
+
+  const handleRegisterAnalyst = (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    // TODO: send `formData` to the registration endpoint when it becomes available.
+    console.log('Analyst registration payload ready for submission:', formData);
+    setIsDialogOpen(false);
+  };
 
   if (isLoading) {
     return <div className="flex items-center justify-center h-96">Loading users...</div>;
@@ -16,9 +124,92 @@ export default function Users() {
 
   return (
     <div className="space-y-8">
-      <div>
-        <h1 className="text-4xl font-bold mb-2">User Management</h1>
-        <p className="text-muted-foreground">Manage platform users and permissions</p>
+      <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
+        <div>
+          <h1 className="text-4xl font-bold mb-2">User Management</h1>
+          <p className="text-muted-foreground">Manage platform users and permissions</p>
+        </div>
+        <Dialog open={isDialogOpen} onOpenChange={handleDialogChange}>
+          <DialogTrigger asChild>
+            <Button className="bg-gradient-primary text-white">Register Analyst</Button>
+          </DialogTrigger>
+          <DialogContent className="sm:max-w-xl">
+            <DialogHeader>
+              <DialogTitle>Register Analyst</DialogTitle>
+              <DialogDescription>
+                Prefilled from your analyst catalog—adjust any field before submitting.
+              </DialogDescription>
+            </DialogHeader>
+            <form className="space-y-4" onSubmit={handleRegisterAnalyst}>
+              <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                <div className="space-y-2">
+                  <Label htmlFor="username">Username</Label>
+                  <Input
+                    id="username"
+                    value={formData.username}
+                    onChange={(e) => handleFormChange('username', e.target.value)}
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="email">Email</Label>
+                  <Input
+                    id="email"
+                    type="email"
+                    value={formData.email}
+                    onChange={(e) => handleFormChange('email', e.target.value)}
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="firstName">First Name</Label>
+                  <Input
+                    id="firstName"
+                    value={formData.firstName}
+                    onChange={(e) => handleFormChange('firstName', e.target.value)}
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="lastName">Last Name</Label>
+                  <Input
+                    id="lastName"
+                    value={formData.lastName}
+                    onChange={(e) => handleFormChange('lastName', e.target.value)}
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="password">Password</Label>
+                  <Input
+                    id="password"
+                    type="password"
+                    autoComplete="new-password"
+                    value={formData.password}
+                    onChange={(e) => handleFormChange('password', e.target.value)}
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="role">Role</Label>
+                  <Input
+                    id="role"
+                    value={formData.role}
+                    onChange={(e) => handleFormChange('role', e.target.value)}
+                  />
+                </div>
+                <div className="space-y-2 md:col-span-2">
+                  <Label htmlFor="team">Team</Label>
+                  <Input
+                    id="team"
+                    value={formData.team}
+                    onChange={(e) => handleFormChange('team', e.target.value)}
+                  />
+                </div>
+              </div>
+              <DialogFooter className="pt-2">
+                <Button type="submit" className="bg-gradient-primary text-white">
+                  Save &amp; Continue
+                </Button>
+              </DialogFooter>
+            </form>
+          </DialogContent>
+        </Dialog>
       </div>
 
       <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
@@ -63,6 +254,55 @@ export default function Users() {
           </Card>
         ))}
       </div>
+
+      <Card className="shadow-card">
+
+        <CardContent className="pt-4">
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Username</TableHead>
+                <TableHead>Email</TableHead>
+                <TableHead>First Name</TableHead>
+                <TableHead>Last Name</TableHead>
+                <TableHead>Password</TableHead>
+                <TableHead>Role</TableHead>
+                <TableHead>Team</TableHead>
+                <TableHead className="text-right">Actions</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {dataManagementUsers.map((user) => (
+                <TableRow key={user.username}>
+                  <TableCell className="font-medium">{user.username}</TableCell>
+                  <TableCell className="truncate">{user.email}</TableCell>
+                  <TableCell>{user.firstName}</TableCell>
+                  <TableCell>{user.lastName}</TableCell>
+                  <TableCell className="font-mono text-xs">{user.password}</TableCell>
+                  <TableCell>
+                    <Badge variant="outline" className="capitalize">
+                      {user.role.split('_').join(' ')}
+                    </Badge>
+                  </TableCell>
+                  <TableCell>{user.team}</TableCell>
+                  <TableCell className="text-right">
+                    <div className="flex justify-end">
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="h-8 w-8 text-destructive"
+                        aria-label={`Delete ${user.username}`}
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </Button>
+                    </div>
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </CardContent>
+      </Card>
 
       {users?.length === 0 && (
         <Card className="shadow-card">

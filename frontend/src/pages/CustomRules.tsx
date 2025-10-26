@@ -336,14 +336,10 @@ export default function CustomRules() {
                       <span className="text-sm font-mono">v{rule.version}</span>
                     </TableCell>
                     <TableCell>
-                      <div className="text-sm">
-                        {new Date(rule.created_at).toLocaleString()}
-                      </div>
+                      <div className="text-sm">{formatDateTime(rule.created_at)}</div>
                     </TableCell>
                     <TableCell>
-                      <div className="text-sm">
-                        {new Date(rule.updated_at ?? rule.created_at).toLocaleString()}
-                      </div>
+                      <div className="text-sm">{formatDateTime(rule.updated_at)}</div>
                     </TableCell>
                     <TableCell className="text-right">
                       <div className="flex items-center justify-end gap-2">
@@ -468,10 +464,15 @@ export default function CustomRules() {
 
           {selectedRule && (
             <div className="space-y-6 py-4">
+              <div className="rounded-lg border bg-muted/20 p-4">
+                <Label className="text-xs text-muted-foreground">Rule Name</Label>
+                <p className="text-lg font-semibold">{selectedRule.name}</p>
+              </div>
+
               <div className="grid grid-cols-2 gap-4">
                 <div>
                   <Label className="text-xs text-muted-foreground">Rule ID</Label>
-                  <p className="text-sm font-mono font-medium">{selectedRule.rule_id}</p>
+                  <p className="text-sm font-mono font-medium break-all">{selectedRule.rule_id}</p>
                 </div>
                 <div>
                   <Label className="text-xs text-muted-foreground">Version</Label>
@@ -487,44 +488,11 @@ export default function CustomRules() {
                 </div>
                 <div>
                   <Label className="text-xs text-muted-foreground">Created</Label>
-                  <p className="text-sm font-medium">
-                    {new Date(selectedRule.created_at).toLocaleDateString()}
-                  </p>
+                  <p className="text-sm font-medium">{formatDateTime(selectedRule.created_at)}</p>
                 </div>
                 <div>
                   <Label className="text-xs text-muted-foreground">Last Updated</Label>
-                  <p className="text-sm font-medium">
-                    {new Date(selectedRule.updated_at).toLocaleDateString()}
-                  </p>
-                </div>
-              </div>
-
-              <div className="space-y-2">
-                <Label className="text-xs text-muted-foreground">Description</Label>
-                <p className="text-sm">{selectedRule.description}</p>
-              </div>
-
-              <div className="space-y-2">
-                <Label className="text-xs text-muted-foreground">Pattern Type</Label>
-                <code className="text-sm bg-muted px-3 py-2 rounded block">
-                  {selectedRule.pattern_type}
-                </code>
-              </div>
-
-              <div className="grid grid-cols-3 gap-4 pt-4 border-t">
-                <div>
-                  <Label className="text-xs text-muted-foreground">Severity</Label>
-                  <div className="mt-1">{getSeverityBadge(selectedRule.severity)}</div>
-                </div>
-                <div>
-                  <Label className="text-xs text-muted-foreground">Alert Count</Label>
-                  <p className="text-sm font-bold text-primary">{selectedRule.alert_count}</p>
-                </div>
-                <div>
-                  <Label className="text-xs text-muted-foreground">Precision</Label>
-                  <p className="text-sm font-bold text-success">
-                    {selectedRule.precision > 0 ? `${selectedRule.precision}%` : 'N/A'}
-                  </p>
+                  <p className="text-sm font-medium">{formatDateTime(selectedRule.updated_at)}</p>
                 </div>
               </div>
             </div>

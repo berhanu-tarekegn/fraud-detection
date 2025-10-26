@@ -26,11 +26,11 @@ const queryClient = new QueryClient();
 
 const ProtectedRoute = ({ children }: { children: React.ReactNode }) => {
   const { isAuthenticated } = useAuth();
-  
+
   if (!isAuthenticated) {
     return <Navigate to="/auth" replace />;
   }
-  
+
   return <>{children}</>;
 };
 
@@ -55,7 +55,7 @@ const AppRoutes = () => {
         <Route path="dashboard" element={<Dashboard />} />
         <Route path="providers" element={<Providers />} />
         <Route path="rules" element={<Rules />} />
-        <Route path="custom-rules" element={<CustomRules />} />
+        {/* <Route path="custom-rules" element={<CustomRules />} /> */}
         <Route path="evaluate" element={<FraudCheck />} />
         <Route path="alerts" element={<Alerts />} />
         <Route path="cases" element={<Cases />} />

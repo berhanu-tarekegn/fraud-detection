@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Outlet, Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
 import { Button } from '@/components/ui/button';
+import Chatbot from '@/components/Chatbot';
 import {
   Tooltip,
   TooltipContent,
@@ -27,29 +28,20 @@ import {
   Brain,
 } from 'lucide-react';
 
-type UserRole = 'analyst' | 'super_admin';
-
-type NavItem = {
-  path: string;
-  label: string;
-  icon: typeof LayoutDashboard;
-  roles?: UserRole[];
-};
-
-const navItems: NavItem[] = [
-  { path: '/dashboard', label: 'Dashboard', icon: LayoutDashboard, roles: ['analyst', 'super_admin'] },
-  { path: '/providers', label: 'Providers', icon: Database, roles: ['super_admin'] },
-  { path: '/rules', label: 'Rules', icon: FileText, roles: ['super_admin'] },
-  { path: '/custom-rules', label: 'Custom Rules', icon: Code, roles: ['super_admin'] },
-  { path: '/evaluate', label: 'Fraud Check', icon: Play, roles: ['super_admin'] },
-  { path: '/alerts', label: 'Alerts', icon: AlertTriangle, roles: ['super_admin'] },
-  { path: '/cases', label: 'Cases', icon: Briefcase, roles: ['analyst', 'super_admin'] },
-  { path: '/ml-models', label: 'ML Models', icon: Brain, roles: ['super_admin'] },
+const navItems = [
+  { path: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
+  { path: '/providers', label: 'Providers', icon: Database },
+  { path: '/rules', label: 'Rules', icon: FileText },
+  { path: '/custom-rules', label: 'Custom Rules', icon: Code },
+  { path: '/evaluate', label: 'Fraud Check', icon: Play },
+  { path: '/alerts', label: 'Alerts', icon: AlertTriangle },
+  { path: '/cases', label: 'Cases', icon: Briefcase },
+  { path: '/ml-models', label: 'ML Models', icon: Brain },
   // { path: '/dispositions', label: 'Dispositions', icon: CheckCircle },
   // { path: '/watchlists', label: 'Watchlists', icon: Shield },
   // { path: '/investigation', label: 'Investigation', icon: Search },
   // { path: '/metrics', label: 'Metrics', icon: BarChart3 },
-  { path: '/users', label: 'Users', icon: Users, roles: ['super_admin'] },
+  { path: '/users', label: 'Users', icon: Users },
 ];
 
 export const Layout = () => {
@@ -57,14 +49,12 @@ export const Layout = () => {
   const navigate = useNavigate();
   const { user, logout } = useAuth();
   const [sidebarOpen, setSidebarOpen] = useState(true);
+  const [chatbotOpen, setChatbotOpen] = useState(false);
 
   const handleLogout = () => {
     logout();
     navigate('/auth');
   };
-
-  const normalizedRole = (user?.role?.toLowerCase() as UserRole) || 'super_admin';
-  const filteredNavItems = navItems.filter((item) => !item.roles || item.roles.includes(normalizedRole));
 
   return (
     <TooltipProvider delayDuration={0}>
@@ -105,7 +95,7 @@ export const Layout = () => {
           </div>
 
           <nav className="p-4 space-y-2">
-            {filteredNavItems.map((item) => {
+            {navItems.map((item) => {
               const Icon = item.icon;
               const isActive = location.pathname === item.path;
 
@@ -176,6 +166,9 @@ export const Layout = () => {
           <Outlet />
         </div>
       </main>
+
+      {/* Chatbot */}
+      <Chatbot />
     </div>
     </TooltipProvider>
   );

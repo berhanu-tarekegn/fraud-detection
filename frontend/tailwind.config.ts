@@ -57,6 +57,9 @@ export default {
           foreground: "hsl(var(--card-foreground))",
         },
       },
+      colors: {
+        'primary-solid': 'var(--gradient-primary)',
+      },
       backgroundImage: {
         'gradient-primary': 'var(--gradient-primary)',
         'gradient-danger': 'var(--gradient-danger)',

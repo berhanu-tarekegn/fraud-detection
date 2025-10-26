@@ -18,8 +18,8 @@ router = APIRouter(prefix="/metrics", tags=["metrics"])
 
 @router.get("/summary")
 async def get_metrics_summary(
-    db: Session = Depends(get_db),
-    user: Dict[str, Any] = Depends(get_current_user)
+    db: Session = Depends(get_db)
+    #user: Dict[str, Any] = Depends(get_current_user)
 ):
     """Get dashboard summary metrics"""
     try:

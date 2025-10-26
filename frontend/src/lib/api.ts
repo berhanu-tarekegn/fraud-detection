@@ -16,6 +16,33 @@ export const setAuthToken = (token: string | null) => {
 
 export const getAuthToken = () => authToken;
 
+// Chatbot
+export interface ChatMessage {
+  role: 'user' | 'assistant';
+  content: string;
+}
+
+export interface ChatRequest {
+  messages: ChatMessage[];
+  task_type: 'sql_template' | 'feature_mapping' | 'rule_json';
+  context?: string;
+}
+
+export interface ChatResponse {
+  message: string;
+  token_usage?: {
+    prompt_tokens: number;
+    completion_tokens: number;
+  };
+}
+
+export const chatCompletion = async (request: ChatRequest): Promise<ChatResponse> => {
+  return fetchWithAuth('/api/orchestrator/chatbot/chat', {
+    method: 'POST',
+    body: JSON.stringify(request),
+  });
+};
+
 const fetchWithAuth = async (url: string, options: RequestInit = {}) => {
   const headers: HeadersInit = {
     'Content-Type': 'application/json',
@@ -361,7 +388,7 @@ export const uploadMLData = async (file: File) => {
     headers['Authorization'] = `Bearer ${authToken}`;
   }
 
-  const response = await fetch(`${API_GATEWAY_URL}/orchestrator/ml/upload-data`, {
+  const response = await fetch(`${API_GATEWAY_URL}/api/orchestrator/ml/upload-data`, {
     method: 'POST',
     headers,
     body: formData,
@@ -379,8 +406,20 @@ export const uploadMLData = async (file: File) => {
 };
 
 export const trainMLModel = async (modelName: string, imbalanceMethod: string = 'smote') => {
-  return fetchWithAuth(`/orchestrator/ml/train-model?model_name=${modelName}&imbalance_method=${imbalanceMethod}`, {
+  return fetchWithAuth(`/api/orchestrator/ml/train-model?model_name=${modelName}&imbalance_method=${imbalanceMethod}`, {
     method: 'POST',
+  });
+};
+
+// Chatbot API
+export const chatWithBot = async (data: {
+  messages: Array<{ role: 'user' | 'assistant'; content: string }>;
+  task_type: 'sql_template' | 'feature_mapping' | 'rule_json';
+  context?: string;
+}) => {
+  return fetchWithAuth('/api/orchestrator/chatbot/chat', {
+    method: 'POST',
+    body: JSON.stringify(data),
   });
 };
 
@@ -389,7 +428,7 @@ export const compareMLModels = async (data: {
   imbalance_methods: string[];
   test_size?: number;
 }) => {
-  return fetchWithAuth('/orchestrator/ml/compare-models', {
+  return fetchWithAuth('/api/orchestrator/ml/compare-models', {
     method: 'POST',
     body: JSON.stringify(data),
   });
@@ -400,16 +439,16 @@ export const predictFraud = async (data: {
   model_name?: string;
   imbalance_method?: string;
 }) => {
-  return fetchWithAuth('/orchestrator/ml/predict', {
+  return fetchWithAuth('/api/orchestrator/ml/predict', {
     method: 'POST',
     body: JSON.stringify(data),
   });
 };
 
 export const getAvailableMLModels = async () => {
-  return fetchWithAuth('/orchestrator/ml/models');
+  return fetchWithAuth('/api/orchestrator/ml/models');
 };
 
 export const getMLHealth = async () => {
-  return fetchWithAuth('/orchestrator/ml/health');
+  return fetchWithAuth('/api/orchestrator/ml/health');
 };

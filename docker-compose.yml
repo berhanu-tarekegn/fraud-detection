@@ -1,3 +1,5 @@
+version: '3.8'
+
 services:
   # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
   # PostgreSQL Database - Shared by Backend and Keycloak
@@ -207,4 +209,5 @@ volumes:
     name: fraudguard-postgres-data
   keycloak-data:
     name: fraudguard-keycloak-data
-  
+  pgadmin-data:
+    name: fraudguard-pgadmin-data

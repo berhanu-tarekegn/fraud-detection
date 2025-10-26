@@ -38,7 +38,7 @@ export default function Auth() {
     try {
       const response = await apiLogin(loginData.username, loginData.password);
 
-      const normalizedRole = (response.role || response.user?.role || 'super_admin').toLowerCase();
+      const normalizedRole = (response.roles[0] || response.user?.roles[0]).toLowerCase();
       const userPayload = {
         user_id: response.user_id || response.user?.user_id || response.sub || response.user?.sub,
         username: response.username || response.user?.username || loginData.username,

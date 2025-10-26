@@ -1,11 +1,11 @@
 """Rules API endpoints"""
-from typing import List
+from typing import List, Dict, Any
 from uuid import UUID
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 
 from app.db.session import get_db
-from app.core.security import verify_api_key
+from app.core.security import get_current_user, require_role
 from app.schemas.rule import (
     RuleCreate,
     RuleCreateResponse,
@@ -31,7 +31,7 @@ router = APIRouter(prefix="/rules", tags=["rules"])
 async def create_rule_endpoint(
     request: RuleCreate,
     db: Session = Depends(get_db),
-    _: str = Depends(verify_api_key)
+    user: Dict[str, Any] = Depends(get_current_user)
 ):
     """
     Create a new rule in draft status.
@@ -68,7 +68,7 @@ async def create_rule_endpoint(
 async def publish_rule_endpoint(
     rule_id: UUID,
     db: Session = Depends(get_db),
-    _: str = Depends(verify_api_key)
+    user: Dict[str, Any] = Depends(get_current_user)
 ):
     """
     Publish a rule - compile DSL and create per-rule table.
@@ -107,7 +107,7 @@ async def publish_rule_endpoint(
 @router.get("", response_model=List[RuleListResponse])
 async def list_rules_endpoint(
     db: Session = Depends(get_db),
-    _: str = Depends(verify_api_key)
+    user: Dict[str, Any] = Depends(get_current_user)
 ):
     """
     List all rules with summary information.
@@ -129,7 +129,7 @@ async def list_rules_endpoint(
 async def get_rule_endpoint(
     rule_id: UUID,
     db: Session = Depends(get_db),
-    _: str = Depends(verify_api_key)
+    user: Dict[str, Any] = Depends(get_current_user)
 ):
     """
     Get rule details by ID.
@@ -160,7 +160,7 @@ async def get_rule_endpoint(
 async def get_rule_by_name_endpoint(
     rule_name: str,
     db: Session = Depends(get_db),
-    _: str = Depends(verify_api_key)
+    user: Dict[str, Any] = Depends(get_current_user)
 ):
     """
     Get rule details by name.
@@ -198,7 +198,7 @@ async def update_rule_endpoint(
     rule_id: UUID,
     request: RuleUpdate,
     db: Session = Depends(get_db),
-    _: str = Depends(verify_api_key)
+    user: Dict[str, Any] = Depends(get_current_user)
 ):
     """
     Update a rule (creates new version).
@@ -235,7 +235,7 @@ async def update_rule_endpoint(
 async def delete_rule_endpoint(
     rule_id: UUID,
     db: Session = Depends(get_db),
-    _: str = Depends(verify_api_key)
+    user: Dict[str, Any] = Depends(get_current_user)
 ):
     """
     Delete a rule and all its versions.
@@ -263,7 +263,7 @@ async def delete_rule_endpoint(
 async def bulk_delete_rules_endpoint(
     request: BulkDeleteRequest,
     db: Session = Depends(get_db),
-    _: str = Depends(verify_api_key)
+    user: Dict[str, Any] = Depends(get_current_user)
 ):
     """
     Bulk delete rules by IDs.
@@ -307,7 +307,7 @@ async def bulk_delete_rules_endpoint(
 async def pause_rule_endpoint(
     rule_id: UUID,
     db: Session = Depends(get_db),
-    _: str = Depends(verify_api_key)
+    user: Dict[str, Any] = Depends(get_current_user)
 ):
     """
     Pause/resume a rule.

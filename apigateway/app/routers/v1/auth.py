@@ -5,7 +5,8 @@ Provides public endpoints for obtaining Keycloak tokens.
 from fastapi import APIRouter, HTTPException, status
 from pydantic import BaseModel, Field
 import httpx
-from typing import Optional
+from typing import Optional, List
+from jose import jwt
 
 from app.config import settings
 from app.core.logging_config import get_logger
@@ -31,6 +32,8 @@ class TokenResponse(BaseModel):
     refresh_token: Optional[str] = None
     refresh_expires_in: Optional[int] = None
     scope: Optional[str] = None
+    roles: Optional[List[str]] = Field(None, description="User roles extracted from token")
+    keycloak_id: Optional[str] = Field(None, description="Keycloak user ID (sub claim)")
 
 
 class RefreshTokenRequest(BaseModel):
@@ -97,9 +100,30 @@ async def login(request: LoginRequest) -> TokenResponse:
                 )
             
             token_response = response.json()
-            logger.info(f"User logged in successfully: {request.username}")
             
-            return TokenResponse(**token_response)
+            # Extract roles and user ID from access token
+            roles = []
+            keycloak_id = None
+            try:
+                # Decode without verification just to extract claims (token is already verified by Keycloak)
+                access_token = token_response.get("access_token", "")
+                decoded = jwt.get_unverified_claims(access_token)
+                
+                # Extract Keycloak user ID (sub claim)
+                keycloak_id = decoded.get("sub")
+                
+                # Extract roles from realm_access or direct roles claim
+                if "realm_access" in decoded and "roles" in decoded["realm_access"]:
+                    roles = decoded["realm_access"]["roles"]
+                elif "roles" in decoded:
+                    roles = decoded["roles"]
+                    
+            except Exception as e:
+                logger.warning(f"Failed to extract claims from token: {str(e)}")
+            
+            logger.info(f"User logged in successfully: {request.username}, keycloak_id: {keycloak_id}, roles: {roles}")
+            
+            return TokenResponse(**token_response, roles=roles, keycloak_id=keycloak_id)
             
     except httpx.RequestError as e:
         logger.error(f"Failed to connect to Keycloak: {str(e)}")

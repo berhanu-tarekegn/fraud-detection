@@ -15,7 +15,6 @@ from app.core.exceptions import AuthenticationError, create_error_response
 
 # Public endpoints that don't require authentication
 PUBLIC_PATHS = [
-    "/",
     "/v1/health",
     "/v1/register",
     "/v1/auth/login",
@@ -24,6 +23,9 @@ PUBLIC_PATHS = [
     "/redoc",
     "/openapi.json",
 ]
+
+# Paths that match exactly (not prefix match)
+EXACT_PUBLIC_PATHS = ["/"]
 
 
 class AuthMiddleware(BaseHTTPMiddleware):
@@ -42,7 +44,17 @@ class AuthMiddleware(BaseHTTPMiddleware):
     
     def _is_public_path(self, path: str) -> bool:
         """Check if path is public and doesn't require authentication."""
-        return any(path.startswith(public_path) for public_path in PUBLIC_PATHS)
+        # Check exact matches first
+        if path in EXACT_PUBLIC_PATHS:
+            logger.info(f"AuthMiddleware: Path '{path}' is exact public path")
+            return True
+        
+        # Check prefix matches
+        for public_path in PUBLIC_PATHS:
+            if path.startswith(public_path):
+                logger.info(f"AuthMiddleware: Path '{path}' matched public path '{public_path}'")
+                return True
+        return False
     
     def _extract_token(self, request: Request) -> Optional[str]:
         """
@@ -75,8 +87,12 @@ class AuthMiddleware(BaseHTTPMiddleware):
         Returns:
             HTTP response
         """
+        # DEBUG: Log all requests
+        logger.info(f"AuthMiddleware: Processing {request.method} {request.url.path}")
+        
         # Skip authentication for public paths
         if self._is_public_path(request.url.path):
+            logger.info(f"AuthMiddleware: Public path, skipping auth for {request.url.path}")
             return await call_next(request)
         
         request_id = getattr(request.state, "request_id", None)
@@ -84,11 +100,15 @@ class AuthMiddleware(BaseHTTPMiddleware):
         try:
             # Extract token
             token = self._extract_token(request)
+            logger.info(f"AuthMiddleware: Token extracted: {bool(token)}")
+            
             if not token:
                 raise AuthenticationError("Missing or invalid authorization header")
             
             # Validate token and get claims
+            logger.info("AuthMiddleware: Validating token...")
             claims = await self.token_validator.validate_token(token)
+            logger.info("AuthMiddleware: Token validated successfully")
             
             # Extract user information
             user_info = {

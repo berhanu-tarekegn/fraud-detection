@@ -1,7 +1,7 @@
 """
 Dynamic proxy router for forwarding requests to registered services.
 """
-from fastapi import APIRouter, Request, Depends, HTTPException
+from fastapi import APIRouter, Request, HTTPException
 from fastapi.responses import JSONResponse
 from loguru import logger
 from typing import Any, Dict
@@ -11,21 +11,6 @@ from app.adapters.service_client import ServiceClient
 from app.core.exceptions import AuthorizationError
 
 router = APIRouter(prefix="/api", tags=["Proxy"])
-
-
-def get_current_user(request: Request) -> Dict[str, Any]:
-    """
-    Dependency to get current authenticated user.
-    
-    Args:
-        request: FastAPI request object
-        
-    Returns:
-        User information from token
-    """
-    if not hasattr(request.state, "user"):
-        raise HTTPException(status_code=401, detail="Not authenticated")
-    return request.state.user
 
 
 @router.api_route(
@@ -38,7 +23,6 @@ async def proxy_to_service(
     service_name: str,
     path: str,
     request: Request,
-    user: Dict[str, Any] = Depends(get_current_user),
 ):
     """
     Proxy requests to registered services.
@@ -50,11 +34,15 @@ async def proxy_to_service(
         service_name: Name of the registered service
         path: Path to forward to the service
         request: FastAPI request object
-        user: Authenticated user info
         
     Returns:
         Response from downstream service
     """
+    # Get user from request state (set by AuthMiddleware)
+    if not hasattr(request.state, "user"):
+        raise HTTPException(status_code=401, detail="Not authenticated")
+    
+    user = request.state.user
     # Get service from registry
     service = service_registry.get_service(service_name)
     if not service:

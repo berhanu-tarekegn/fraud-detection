@@ -1,11 +1,11 @@
 """Case management API endpoints"""
-from typing import List, Optional
+from typing import List, Optional, Dict, Any
 from uuid import UUID
 from fastapi import APIRouter, Depends, HTTPException, status, Query
 from sqlalchemy.orm import Session
 
 from app.db.session import get_db
-from app.core.security import verify_api_key
+from app.core.security import get_current_user, require_role
 from app.schemas.case import (
     CaseCreate, CaseResponse, CaseUpdate, CaseListItem,
     CaseNoteCreate, CaseResolve, CaseActivityResponse,
@@ -24,7 +24,7 @@ router = APIRouter(prefix="/cases", tags=["cases"])
 async def create_case_endpoint(
     request: CaseCreate,
     db: Session = Depends(get_db),
-    _: str = Depends(verify_api_key)
+    user: Dict[str, Any] = Depends(get_current_user)
 ):
     """Create case from alert"""
     try:
@@ -42,7 +42,7 @@ async def list_cases_endpoint(
     limit: int = 100,
     offset: int = 0,
     db: Session = Depends(get_db),
-    _: str = Depends(verify_api_key)
+    user: Dict[str, Any] = Depends(get_current_user)
 ):
     """List cases with filters"""
     try:
@@ -65,7 +65,7 @@ async def list_cases_endpoint(
 async def get_case_endpoint(
     case_id: UUID,
     db: Session = Depends(get_db),
-    _: str = Depends(verify_api_key)
+    user: Dict[str, Any] = Depends(get_current_user)
 ):
     """Get case by ID with all related data"""
     case = await get_case_detail(db, case_id)
@@ -80,7 +80,7 @@ async def update_case_endpoint(
     request: CaseUpdate,
     updated_by: str = Query(...),
     db: Session = Depends(get_db),
-    _: str = Depends(verify_api_key)
+    user: Dict[str, Any] = Depends(get_current_user)
 ):
     """Update case"""
     try:
@@ -95,7 +95,7 @@ async def assign_case_endpoint(
     case_id: UUID,
     request: CaseAssign,
     db: Session = Depends(get_db),
-    _: str = Depends(verify_api_key)
+    user: Dict[str, Any] = Depends(get_current_user)
 ):
     """Assign case to user"""
     try:
@@ -110,7 +110,7 @@ async def add_case_note_endpoint(
     case_id: UUID,
     request: CaseNoteCreate,
     db: Session = Depends(get_db),
-    _: str = Depends(verify_api_key)
+    user: Dict[str, Any] = Depends(get_current_user)
 ):
     """Add note to case"""
     try:
@@ -125,7 +125,7 @@ async def resolve_case_endpoint(
     case_id: UUID,
     request: CaseResolve,
     db: Session = Depends(get_db),
-    _: str = Depends(verify_api_key)
+    user: Dict[str, Any] = Depends(get_current_user)
 ):
     """Resolve case"""
     try:
@@ -140,7 +140,7 @@ async def close_case_endpoint(
     case_id: UUID,
     closed_by: str = Query(...),
     db: Session = Depends(get_db),
-    _: str = Depends(verify_api_key)
+    user: Dict[str, Any] = Depends(get_current_user)
 ):
     """Close case"""
     try:
@@ -154,7 +154,7 @@ async def close_case_endpoint(
 async def get_case_timeline_endpoint(
     case_id: UUID,
     db: Session = Depends(get_db),
-    _: str = Depends(verify_api_key)
+    user: Dict[str, Any] = Depends(get_current_user)
 ):
     """Get case activity timeline"""
     try:
@@ -168,7 +168,7 @@ async def get_case_timeline_endpoint(
 async def get_case_notes_endpoint(
     case_id: UUID,
     db: Session = Depends(get_db),
-    _: str = Depends(verify_api_key)
+    user: Dict[str, Any] = Depends(get_current_user)
 ):
     """Get case notes"""
     try:

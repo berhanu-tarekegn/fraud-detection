@@ -1,10 +1,11 @@
 """Evaluate API endpoints"""
 from uuid import UUID
 from fastapi import APIRouter, Depends, HTTPException, status
+from typing import Dict, Any
 from sqlalchemy.orm import Session
 
 from app.db.session import get_db
-from app.core.security import verify_api_key
+from app.core.security import get_current_user, require_role
 from app.schemas.rule import EvaluateRequest, EvaluateResponse
 from app.services.rules import evaluate_rule_request
 from app.core.errors import (
@@ -21,7 +22,7 @@ async def evaluate_endpoint(
     rule_id: UUID,
     request: EvaluateRequest,
     db: Session = Depends(get_db),
-    _: str = Depends(verify_api_key)
+    user: Dict[str, Any] = Depends(get_current_user)
 ):
     """
     Evaluate a rule against provided context and features.

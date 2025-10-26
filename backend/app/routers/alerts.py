@@ -1,11 +1,11 @@
 """Alert management API endpoints"""
-from typing import List, Optional
+from typing import List, Optional, Dict, Any
 from uuid import UUID
 from fastapi import APIRouter, Depends, HTTPException, status, Query
 from sqlalchemy.orm import Session
 
 from app.db.session import get_db
-from app.core.security import verify_api_key
+from app.core.security import get_current_user, require_role
 from app.schemas.alert import (
     AlertCreate, AlertResponse, AlertUpdate, AlertListItem,
     AlertNoteCreate, AlertTagCreate, AlertAssign, AlertBulkAssign
@@ -22,7 +22,7 @@ router = APIRouter(prefix="/alerts", tags=["alerts"])
 async def create_alert_endpoint(
     request: AlertCreate,
     db: Session = Depends(get_db),
-    _: str = Depends(verify_api_key)
+    user: Dict[str, Any] = Depends(get_current_user)
 ):
     """Create alert from evaluation"""
     try:
@@ -40,7 +40,7 @@ async def list_alerts_endpoint(
     limit: int = 100,
     offset: int = 0,
     db: Session = Depends(get_db),
-    _: str = Depends(verify_api_key)
+    user: Dict[str, Any] = Depends(get_current_user)
 ):
     """List alerts with filters"""
     try:
@@ -65,7 +65,7 @@ async def list_alerts_endpoint(
 async def get_alert_endpoint(
     alert_id: UUID,
     db: Session = Depends(get_db),
-    _: str = Depends(verify_api_key)
+    user: Dict[str, Any] = Depends(get_current_user)
 ):
     """Get alert by ID"""
     alert = await get_alert(db, alert_id)
@@ -79,7 +79,7 @@ async def update_alert_endpoint(
     alert_id: UUID,
     request: AlertUpdate,
     db: Session = Depends(get_db),
-    _: str = Depends(verify_api_key)
+    user: Dict[str, Any] = Depends(get_current_user)
 ):
     """Update alert"""
     try:
@@ -96,7 +96,7 @@ async def assign_alert_endpoint(
     alert_id: UUID,
     request: AlertAssign,
     db: Session = Depends(get_db),
-    _: str = Depends(verify_api_key)
+    user: Dict[str, Any] = Depends(get_current_user)
 ):
     """Assign alert to user"""
     try:
@@ -111,7 +111,7 @@ async def add_alert_note_endpoint(
     alert_id: UUID,
     request: AlertNoteCreate,
     db: Session = Depends(get_db),
-    _: str = Depends(verify_api_key)
+    user: Dict[str, Any] = Depends(get_current_user)
 ):
     """Add note to alert"""
     try:
@@ -126,7 +126,7 @@ async def add_alert_tag_endpoint(
     alert_id: UUID,
     request: AlertTagCreate,
     db: Session = Depends(get_db),
-    _: str = Depends(verify_api_key)
+    user: Dict[str, Any] = Depends(get_current_user)
 ):
     """Add tag to alert"""
     try:
@@ -140,7 +140,7 @@ async def add_alert_tag_endpoint(
 async def close_alert_endpoint(
     alert_id: UUID,
     db: Session = Depends(get_db),
-    _: str = Depends(verify_api_key)
+    user: Dict[str, Any] = Depends(get_current_user)
 ):
     """Close alert"""
     try:
@@ -154,7 +154,7 @@ async def close_alert_endpoint(
 async def bulk_assign_alerts_endpoint(
     request: AlertBulkAssign,
     db: Session = Depends(get_db),
-    _: str = Depends(verify_api_key)
+    user: Dict[str, Any] = Depends(get_current_user)
 ):
     """Bulk assign alerts"""
     assigned = []

@@ -1,11 +1,11 @@
 """Watchlist management API endpoints"""
-from typing import List, Optional
+from typing import List, Optional, Dict, Any
 from uuid import UUID
 from fastapi import APIRouter, Depends, HTTPException, status, Query
 from sqlalchemy.orm import Session
 
 from app.db.session import get_db
-from app.core.security import verify_api_key
+from app.core.security import get_current_user, require_role
 from app.schemas.watchlist import (
     WatchlistCreate, WatchlistUpdate, WatchlistResponse,
     WatchlistCheck, WatchlistCheckResponse, WatchlistBulkImport
@@ -22,7 +22,7 @@ router = APIRouter(prefix="/watchlists", tags=["watchlists"])
 async def create_watchlist_endpoint(
     request: WatchlistCreate,
     db: Session = Depends(get_db),
-    _: str = Depends(verify_api_key)
+    user: Dict[str, Any] = Depends(get_current_user)
 ):
     """Add entry to watchlist"""
     try:
@@ -40,7 +40,7 @@ async def list_watchlists_endpoint(
     limit: int = 100,
     offset: int = 0,
     db: Session = Depends(get_db),
-    _: str = Depends(verify_api_key)
+    user: Dict[str, Any] = Depends(get_current_user)
 ):
     """List watchlist entries"""
     try:
@@ -55,7 +55,7 @@ async def update_watchlist_endpoint(
     watchlist_id: UUID,
     request: WatchlistUpdate,
     db: Session = Depends(get_db),
-    _: str = Depends(verify_api_key)
+    user: Dict[str, Any] = Depends(get_current_user)
 ):
     """Update watchlist entry"""
     try:
@@ -69,7 +69,7 @@ async def update_watchlist_endpoint(
 async def delete_watchlist_endpoint(
     watchlist_id: UUID,
     db: Session = Depends(get_db),
-    _: str = Depends(verify_api_key)
+    user: Dict[str, Any] = Depends(get_current_user)
 ):
     """Delete watchlist entry"""
     try:
@@ -83,7 +83,7 @@ async def delete_watchlist_endpoint(
 async def check_watchlist_endpoint(
     request: WatchlistCheck,
     db: Session = Depends(get_db),
-    _: str = Depends(verify_api_key)
+    user: Dict[str, Any] = Depends(get_current_user)
 ):
     """Check if entity is on watchlist"""
     try:
@@ -105,7 +105,7 @@ async def check_watchlist_endpoint(
 async def bulk_import_watchlists_endpoint(
     request: WatchlistBulkImport,
     db: Session = Depends(get_db),
-    _: str = Depends(verify_api_key)
+    user: Dict[str, Any] = Depends(get_current_user)
 ):
     """Bulk import watchlist entries"""
     created = []

@@ -27,41 +27,27 @@ while ! pg_isready -h "$DB_HOST" -p "$DB_PORT" -U "$DB_USER" > /dev/null 2>&1; d
   if [ $RETRY_COUNT -ge $MAX_RETRIES ]; then
     echo ""
     echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
-    echo "⚠️  WARNING: Could not connect to PostgreSQL"
+    echo "❌  ERROR: Could not connect to PostgreSQL"
     echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
     echo "Failed to connect after $MAX_RETRIES attempts (60 seconds)"
-    echo "Starting application without database connection..."
-    echo "Application will have limited functionality."
+    echo "Cannot run database migrations. Exiting..."
     echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
-    break
+    exit 1
   fi
   echo "⏳ Waiting for PostgreSQL at $DB_HOST:$DB_PORT... (attempt $((RETRY_COUNT + 1))/$MAX_RETRIES)"
   sleep 2
   RETRY_COUNT=$((RETRY_COUNT + 1))
 done
 
-if pg_isready -h "$DB_HOST" -p "$DB_PORT" -U "$DB_USER" > /dev/null 2>&1; then
-  echo ""
-  echo "✅ PostgreSQL is ready!"
-  echo ""
-  echo "Running database migrations with Alembic..."
-  echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
-  
-  if alembic upgrade head; then
-    echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
-    echo "✅ Database migrations completed successfully!"
-    echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
-  else
-    echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
-    echo "⚠️  WARNING: Database migration failed!"
-    echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
-    echo "The application will start, but the database schema"
-    echo "may not be up to date. Check logs for details."
-    echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
-  fi
-else
-  echo "⚠️  Skipping database migrations due to connection failure"
-fi
+echo ""
+echo "✅ PostgreSQL is ready!"
+echo ""
+echo "Running database migrations with Alembic..."
+echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
+alembic upgrade head
+echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
+echo "✅ Database migrations completed successfully!"
+echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
 
 echo ""
 echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
@@ -73,4 +59,3 @@ echo "━━━━━━━━━━━━━━━━━━━━━━━━�
 echo ""
 
 exec uvicorn app.main:app --host 0.0.0.0 --port 8000
-

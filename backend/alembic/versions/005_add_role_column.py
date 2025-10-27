@@ -16,11 +16,12 @@ depends_on = None
 
 def upgrade():
     """Add role column to users table"""
-    # Add role column with default value 'analyst'
-    op.add_column('users', sa.Column('role', sa.String(), nullable=False, server_default='analyst'))
-    
-    # Create index on role for faster queries
-    op.create_index('ix_users_role', 'users', ['role'], unique=False)
+    # # Add role column with default value 'analyst'
+    # op.add_column('users', sa.Column('role', sa.String(), nullable=False, server_default='analyst'))
+
+    # # Create index on role for faster queries
+    # op.create_index('ix_users_role', 'users', ['role'], unique=False)
+    pass
 
 
 def downgrade():
